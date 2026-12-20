@@ -123,8 +123,8 @@ export const EXPERIENCE = [
 ]
 
 export const EDUCATION = [
-  { short: 'BSc', title: 'Bachelor in Data Science (Honours), with Distinction', sub: 'TAR UMT Penang · 2025', logo: tarumtLogo, bg: '#FFFFFF', size: '62%' },
-  { short: 'Dip', title: 'Diploma in Mechatronics Engineering', sub: 'Penang Skills Development Centre · 2021', logo: psdcLogo, bg: '#FFFFFF', size: '80%' },
+  { short: 'BSc', title: 'Bachelor in Data Science (Honours), with Distinction', sub: 'TAR UMT Penang · 2025', cgpa: '3.94', logo: tarumtLogo, bg: '#FFFFFF', size: '62%' },
+  { short: 'Dip', title: 'Diploma in Mechatronics Engineering', sub: 'Penang Skills Development Centre · 2021', cgpa: '3.58', logo: psdcLogo, bg: '#FFFFFF', size: '80%' },
   { short: 'PT', title: 'Sijil Pelajaran Malaysia (SPM)', sub: 'SMJK (C) Phor Tay', logo: phorTayLogo, bg: '#FFFFFF', size: '74%' },
   { short: 'SC', title: 'Primary education', sub: 'SJK(C) Shih Chung', logo: shihChungLogo, bg: '#FFFFFF', size: '74%' },
 ]

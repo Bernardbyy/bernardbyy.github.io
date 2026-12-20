@@ -1075,6 +1075,7 @@ export default function App() {
                         </div>
                         <div className="clamp2" style={S('font-size: 16px; font-weight: 500; margin-top: 8px; height: 2.6em; line-height: 1.3')}>{b.title}</div>
                         <div className="clamp2" style={S('font-size: 14px; color: #A9AAAF; margin-top: 4px')}>{b.sub}</div>
+                        {b.cgpa && <div style={S('font-size: 14px; color: #FFFFFF; font-weight: 500; margin-top: 4px')}>CGPA {b.cgpa}</div>}
                       </div>
                     ))}
                   </Scroller>
