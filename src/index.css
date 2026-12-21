@@ -333,3 +333,14 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
   .pad .carousel { margin-right: -40px; }
   .pad .carousel > .scrollx::after { content: ''; flex: 0 0 28px; }
 }
+
+/* Download resume: a rainbow outline that keeps turning (his ask, Dec 21) */
+@property --rb { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.dl-rainbow { position: relative; isolation: isolate; margin-right: 0; color: #FFFFFF; }
+.dl-rainbow::before { content: ''; position: absolute; inset: 0; padding: 2px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--rb), #FF4D4D, #FFA94D, #FFE14D, #4DFF88, #4DD2FF, #6E6BFF, #E64DFF, #FF4D4D);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: rb-spin 3s linear infinite; }
+@keyframes rb-spin { to { --rb: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .dl-rainbow::before, .dl-rainbow::after { animation: none; } }

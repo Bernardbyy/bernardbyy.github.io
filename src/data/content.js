@@ -34,7 +34,7 @@ export const EMAIL = 'bernardbyy@gmail.com'
 export const GITHUB = 'https://github.com/Bernardbyy'
 export const LINKEDIN = 'https://www.linkedin.com/in/boon-yong-yeow/'
 // Put the resume PDF in public/ with this name and the Download resume buttons start working.
-export const RESUME_FILE = '' // e.g. 'Bernard-Boon-Resume.pdf'
+export const RESUME_FILE = 'Bernard-Boon-Yong-Yeow-Resume.pdf'
 
 export const CATS = {
   agents: { name: 'AI Agents and Assistants', short: 'Agents', color: '#2E6F8E' },

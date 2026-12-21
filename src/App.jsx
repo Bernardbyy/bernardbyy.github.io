@@ -1021,7 +1021,7 @@ export default function App() {
                 <section id="sec-experience" className="o2" aria-label="Experience">
                   <div style={S('display: flex; align-items: baseline; justify-content: space-between; gap: 12px')}>
                     <h2 style={S(H2)}>Experience</h2>
-                    <a className="dl-resume" href={resumeHref || '#/'} onClick={onResume} download={resumeHref ? '' : undefined}>Download resume</a>
+                    <a className="dl-resume dl-rainbow" href={resumeHref || '#/'} onClick={onResume} download={resumeHref ? '' : undefined}>Download resume</a>
                   </div>
                   {resumeNote && !resumeHref && <p style={S('margin: 0; color: #F2C27A; font-size: 13px')}>The resume download is coming soon. For now, <a href={'mailto:' + EMAIL}>email me</a> and I’ll send it over.</p>}
                   <div className="only-sm" style={S('display: flex; flex-direction: column; gap: 4px; margin-top: 10px')}>
