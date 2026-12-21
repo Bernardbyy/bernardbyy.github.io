@@ -73,6 +73,8 @@ const CARD = 'flex: 0 0 196px; width: 196px; min-width: 196px; max-width: 196px;
 const GRIDCARD = 'min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start; padding: 12px; border: 0; border-radius: 8px; background: transparent; color: #F3F3F1; text-align: left'
 const ICONBTN = 'width: 32px; height: 32px; border-radius: 16px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center'
 const resumeHref = RESUME_FILE ? import.meta.env.BASE_URL + RESUME_FILE : ''
+// The in-page resume viewer shows only with ?resume-preview in the address until he says it can go live.
+const RV_ON = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('resume-preview')
 
 // ---- Address bar: #/ home, #/all, #/all/agents, #/search/<words>, #/p/<id> ----
 function parseHash(hash) {
@@ -305,6 +307,34 @@ export default function App() {
   const [chatOpen, setChatOpen] = useState(() => { try { return localStorage.getItem('chat') !== 'closed' } catch { return true } })
   useEffect(() => { try { localStorage.setItem('chat', chatOpen ? 'open' : 'closed') } catch { /* private mode */ } }, [chatOpen])
   const [resumeNote, setResumeNote] = useState(false)
+  // In-page resume viewer: the PDF's pages as pictures, so it reads the same on phones and computers.
+  const [resumeView, setResumeView] = useState(false)
+  const resumeBack = useRef(null)
+  const resumeFrom = useRef(null)
+  const openResume = (e) => {
+    if (!resumeHref) return onResume(e)
+    e.preventDefault()
+    resumeFrom.current = document.activeElement
+    setResumeView(true)
+  }
+  const closeResume = () => {
+    const back = resumeBack.current
+    if (!back || back.dataset.closing) return
+    back.dataset.closing = '1'
+    back.classList.add('rv-out')
+    setTimeout(() => {
+      setResumeView(false)
+      const f = resumeFrom.current
+      if (f && f.isConnected && f.focus) f.focus({ preventScroll: true })
+    }, 320)
+  }
+  useEffect(() => {
+    if (!resumeView) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') closeResume() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeView])
   const [openJob, setOpenJob] = useState('')
   // A job's details on phones open and fold with the same spring as Recently played.
   const jobRefs = useRef({})
@@ -969,7 +999,7 @@ export default function App() {
             <a href={LINKEDIN} target="_blank" rel="noreferrer" className="row glow" style={S(SIDELINK)}><Icon d={ICON.linkedin} size={20} />LinkedIn</a>
             <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="row glow" style={S(SIDELINK)}><Icon d={ICON.whatsapp} size={20} />WhatsApp</a>
             <a href={'mailto:' + EMAIL} className="row glow" style={S(SIDELINK)}><Icon d={ICON.mail} size={20} />Email me</a>
-            <a href={resumeHref || '#/'} onClick={(e) => { onResume(e); if (!resumeHref) jump('experience') }} download={resumeHref ? '' : undefined} className="row glow" style={S(SIDELINK)}><Icon d={ICON.resume} size={20} />View resume</a>
+            <a href={resumeHref || '#/'} onClick={(e) => { if (RV_ON) openResume(e); else onResume(e); if (!resumeHref) jump('experience') }} download={resumeHref && !RV_ON ? '' : undefined} className="row glow" style={S(SIDELINK)}><Icon d={ICON.resume} size={20} />View resume</a>
           </div>
         </aside>
 
@@ -1021,7 +1051,7 @@ export default function App() {
                 <section id="sec-experience" className="o2" aria-label="Experience">
                   <div style={S('display: flex; align-items: baseline; justify-content: space-between; gap: 12px')}>
                     <h2 style={S(H2)}>Experience</h2>
-                    <a className="dl-resume dl-rainbow" href={resumeHref || '#/'} onClick={onResume} download={resumeHref ? '' : undefined}>Download resume</a>
+                    <span style={S('display: inline-flex; align-items: center; gap: 6px')}>{RV_ON && <a className="dl-resume" href={resumeHref || '#/'} onClick={openResume}>View</a>}<a className="dl-resume dl-rainbow" href={resumeHref || '#/'} onClick={onResume} download={resumeHref ? '' : undefined}>Download resume</a></span>
                   </div>
                   {resumeNote && !resumeHref && <p style={S('margin: 0; color: #F2C27A; font-size: 13px')}>The resume download is coming soon. For now, <a href={'mailto:' + EMAIL}>email me</a> and I’ll send it over.</p>}
                   <div className="only-sm" style={S('display: flex; flex-direction: column; gap: 4px; margin-top: 10px')}>
@@ -1376,6 +1406,28 @@ export default function App() {
           </div>
           <div className="ai-sheet-body">
             {chatBody((fn) => { closeSheet().then(fn) })}
+          </div>
+        </div>
+      )}
+
+      {resumeView && (
+        <div ref={resumeBack} role="dialog" aria-modal="true" aria-label="Resume" className="rv-back" onClick={closeResume}>
+          <div className="rv-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="rv-bar">
+              <div style={S('min-width: 0')}>
+                <div style={S('font-weight: 700; font-size: 16px; color: #F3F3F1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis')}>Resume</div>
+                <div style={S('font-size: 13px; color: #A9AAAF')}>Bernard Boon Yong Yeow · 2 pages</div>
+              </div>
+              <div style={S('display: flex; align-items: center; gap: 8px; flex: none')}>
+                <a className="rv-dl" href={resumeHref} download="">Download PDF</a>
+                <button className="rv-x glow" onClick={closeResume} aria-label="Close resume" autoFocus>×</button>
+              </div>
+            </div>
+            <div className="rv-pages">
+              {[1, 2].map((n) => (
+                <img key={n} className="rv-page" src={import.meta.env.BASE_URL + 'resume/page-' + n + '.webp'} alt={'Resume, page ' + n} width="1445" height="1870" loading={n === 1 ? 'eager' : 'lazy'} decoding="async" />
+              ))}
+            </div>
           </div>
         </div>
       )}
