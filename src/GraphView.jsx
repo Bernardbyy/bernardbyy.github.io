@@ -106,9 +106,14 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
         const d = Math.sqrt(d2)
         const f = (1500 * a * (CHARGE[N[i].type] + CHARGE[N[j].type])) / 2 / d2
         p.vx -= (dx / d) * f; p.vy -= (dy / d) * f; q.vx += (dx / d) * f; q.vy += (dy / d) * f
-        const min = R[N[i].type] + R[N[j].type] + (N[i].type === 'project' || N[j].type === 'project' ? 26 : 10)
+        const min = R[N[i].type] + R[N[j].type] + (N[i].type === 'project' && N[j].type === 'project' ? 30 : N[i].type === 'project' || N[j].type === 'project' ? 22 : 10)
         if (d < min) { const push = ((min - d) / d) * 0.5; p.x -= dx * push; p.y -= dy * push; q.x += dx * push; q.y += dy * push }
-        if (N[i].type === 'project' && N[j].type === 'project' && Math.abs(dx) < 150 && Math.abs(dy) < 44) { const sy = dy >= 0 ? 1 : -1; const push = (44 - Math.abs(dy)) * 0.25; p.y -= sy * push; q.y += sy * push }
+        const pi = N[i].type === 'project'; const pj = N[j].type === 'project'
+        if (pi !== pj) { // the label hangs under a project: push the other node out of it
+          const ly = pi ? dy : -dy
+          if (ly > 24 && ly < 62 && Math.abs(dx) < 70) { const sx = (pi ? dx : -dx) >= 0 ? 1 : -1; const push = (70 - Math.abs(dx)) * 0.12; if (pi) { q.x += sx * push } else { p.x += sx * push } }
+        }
+        if (pi && pj && Math.abs(dx) < 150 && Math.abs(dy) < 44) { const sy = dy >= 0 ? 1 : -1; const push = (44 - Math.abs(dy)) * 0.25; p.y -= sy * push; q.y += sy * push }
       }
     }
     for (const l of graph.links) {
@@ -128,7 +133,7 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
   }
   const fitView = (animate) => {
     const S = sim.current; const P = S.pos
-    if (svg.current) { const r = svg.current.getBoundingClientRect(); if (r.width) { S.w = r.width; S.h = r.height } const hd = wrap.current && wrap.current.querySelector('.gv-head'); if (hd) S.top = hd.offsetHeight + 16 }
+    if (svg.current) { const el = svg.current; if (el.clientWidth) { S.w = el.clientWidth; S.h = el.clientHeight } const hd = wrap.current && wrap.current.querySelector('.gv-head'); if (hd) S.top = hd.offsetHeight + 16 }
     let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity
     for (const n of graph.nodes) { const p = P[n.id]; if (!p) continue; const r = R[n.type] + 24; x0 = Math.min(x0, p.x - r); y0 = Math.min(y0, p.y - r); x1 = Math.max(x1, p.x + r); y1 = Math.max(y1, p.y + r + 14) }
     if (!isFinite(x0)) return
@@ -187,12 +192,12 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
     const el = svg.current
     if (!el) return
     const S = sim.current
-    const size = () => { const r = el.getBoundingClientRect(); S.w = r.width; S.h = r.height; const hd = wrap.current && wrap.current.querySelector('.gv-head'); S.top = hd ? hd.offsetHeight + 16 : 150 }
+    const size = () => { S.w = el.clientWidth; S.h = el.clientHeight; const hd = wrap.current && wrap.current.querySelector('.gv-head'); S.top = hd ? hd.offsetHeight + 16 : 150 }
     size()
     const onWheel = (e) => {
       e.preventDefault()
       S.touched = true
-      const r = el.getBoundingClientRect(); const mx = e.clientX - r.left; const my = e.clientY - r.top
+      const r = el.getBoundingClientRect(); const z = el.clientWidth ? r.width / el.clientWidth : 1; const mx = (e.clientX - r.left) / z; const my = (e.clientY - r.top) / z
       const v = S.view; const k = Math.max(0.35, Math.min(3, v.k * Math.exp(-e.deltaY * 0.0015)))
       S.view = { k, x: mx - ((mx - v.x) * k) / v.k, y: my - ((my - v.y) * k) / v.k }
       applyView()
@@ -201,15 +206,17 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
     return () => el.removeEventListener('wheel', onWheel)
   }, [h])
 
+  // The page scales itself with CSS zoom, so pointer positions are turned back into layout pixels.
+  const local = (e) => { const el = svg.current; const r = el.getBoundingClientRect(); const z = el.clientWidth ? r.width / el.clientWidth : 1; return { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z, z } }
   // One pointer handler for the whole picture: drag a node, or pan the background.
-  const toWorld = (e) => { const r = svg.current.getBoundingClientRect(); const v = sim.current.view; return { x: (e.clientX - r.left - v.x) / v.k, y: (e.clientY - r.top - v.y) / v.k } }
+  const toWorld = (e) => { const m = local(e); const v = sim.current.view; return { x: (m.x - v.x) / v.k, y: (m.y - v.y) / v.k } }
   const down = (e) => {
     if (e.button !== undefined && e.button !== 0) return
     const S = sim.current
     const id = e.target.closest('[data-id]') ? e.target.closest('[data-id]').getAttribute('data-id') : null
     svg.current.setPointerCapture(e.pointerId)
     S.touched = true
-    S.drag = { id, sx: e.clientX, sy: e.clientY, moved: false, vx: S.view.x, vy: S.view.y }
+    S.drag = { id, sx: e.clientX, sy: e.clientY, moved: false, vx: S.view.x, vy: S.view.y, z: local(e).z }
     if (id) { const p = S.pos[id]; p.fixed = true; S.alpha = Math.max(S.alpha, 0.25); run() }
   }
   const move = (e) => {
@@ -217,7 +224,7 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
     if (!d) return
     if (Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) > 4) d.moved = true
     if (d.id) { const w = toWorld(e); const p = S.pos[d.id]; p.x = w.x; p.y = w.y; S.alpha = Math.max(S.alpha, 0.2) }
-    else { S.view = { ...S.view, x: d.vx + e.clientX - d.sx, y: d.vy + e.clientY - d.sy }; applyView() }
+    else { S.view = { ...S.view, x: d.vx + (e.clientX - d.sx) / d.z, y: d.vy + (e.clientY - d.sy) / d.z }; applyView() }
   }
   const up = () => {
     const S = sim.current; const d = S.drag
