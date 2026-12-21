@@ -9,6 +9,9 @@ const R = { project: 30, org: 22, side: 22, tool: 15, tag: 9 }
 const LEN = { project_tool: 110, project_org: 150, project_side: 140, project_tag: 90 }
 const CHARGE = { project: 9, org: 2, side: 2, tool: 1, tag: 0.8 }
 const WIDE = new Set(['Recharts', 'spaCy'])
+// Where each workplace sits, so its projects gather around it (x is stretched to the screen's shape).
+const ANCHOR = { 'org:egsb': [-1, 0.05], side: [1, -0.05], 'org:gentech': [0.05, -0.85], 'org:innov8tif': [-0.05, 0.85] }
+const SPREAD = 300
 
 function buildGraph(show) {
   const E = Object.fromEntries(ONTO.entities.map((e) => [e.id, e]))
@@ -96,7 +99,7 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
   }
   const tick = () => {
     const S = sim.current; const P = S.pos; const N = graph.nodes; const a = S.alpha
-    if (!S.ax) { const wide = Math.max(0.6, Math.min(2.4, (S.w || 800) / Math.max(1, (S.h || 560) - (S.top || 150)))); S.ax = 1 / wide; S.ay = wide }
+    if (!S.ax) { const wide = Math.max(0.6, Math.min(2.4, (S.w || 800) / Math.max(1, (S.h || 560) - (S.top || 150)))); S.ax = 1 / wide; S.ay = wide; S.sx = Math.max(1, Math.min(1.8, wide * 0.8)) }
     for (let i = 0; i < N.length; i++) {
       const p = P[N[i].id]
       for (let j = i + 1; j < N.length; j++) {
@@ -124,8 +127,9 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
     }
     for (const n of N) {
       const p = P[n.id]
-      const pull = n.type === 'project' ? 0.02 : 0.006
-      p.vx -= p.x * pull * a * S.ax; p.vy -= p.y * pull * a * S.ay
+      const an = ANCHOR[n.id]
+      if (an) { p.vx += (an[0] * SPREAD * S.sx - p.x) * 0.12 * a; p.vy += (an[1] * SPREAD - p.y) * 0.12 * a }
+      else { const pull = n.type === 'project' ? 0.012 : 0.004; p.vx -= p.x * pull * a * S.ax; p.vy -= p.y * pull * a * S.ay }
       if (p.fixed) { p.vx = 0; p.vy = 0; continue }
       p.vx *= 0.6; p.vy *= 0.6; p.x += p.vx; p.y += p.vy
     }
@@ -165,19 +169,24 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
     const S = sim.current
     const old = S.pos; const P = {}
     const projects = graph.nodes.filter((n) => n.type === 'project')
+    const home = (n) => { const l = ONTO.links.find((x) => x.from === n.id && (x.rel === 'built_at' || x.rel === 'built_as')); return l && ANCHOR[l.to] }
     projects.forEach((n, i) => {
+      const an = home(n) || [0, 0]
       const ang = (i / projects.length) * Math.PI * 2
-      P[n.id] = old[n.id] || { x: Math.cos(ang) * 170, y: Math.sin(ang) * 170, vx: 0, vy: 0 }
+      P[n.id] = old[n.id] || { x: an[0] * SPREAD * 1.4 + Math.cos(ang) * 90, y: an[1] * SPREAD + Math.sin(ang) * 90, vx: 0, vy: 0 }
     })
+    for (const n of graph.nodes) if (ANCHOR[n.id] && !P[n.id]) P[n.id] = old[n.id] || { x: ANCHOR[n.id][0] * SPREAD * 1.4, y: ANCHOR[n.id][1] * SPREAD, vx: 0, vy: 0 }
     for (const n of graph.nodes) {
       if (P[n.id]) continue
       if (old[n.id]) { P[n.id] = old[n.id]; continue }
-      const l = graph.links.find((x) => x.t === n.id)
-      const b = (l && P[l.s]) || { x: 0, y: 0 }
+      const ls = graph.links.filter((x) => x.t === n.id && P[x.s])
+      const b = ls.length ? { x: ls.reduce((t, x) => t + P[x.s].x, 0) / ls.length, y: ls.reduce((t, x) => t + P[x.s].y, 0) / ls.length } : { x: 0, y: 0 }
       P[n.id] = { x: b.x + (Math.random() - 0.5) * 80, y: b.y + (Math.random() - 0.5) * 80, vx: 0, vy: 0 }
     }
     S.pos = P
     const first = !Object.keys(old).length
+    if (svg.current && svg.current.clientWidth) { S.w = svg.current.clientWidth; S.h = svg.current.clientHeight; const hd = wrap.current.querySelector('.gv-head'); if (hd) S.top = hd.offsetHeight + 16 }
+    if (first) S.ax = 0
     S.alpha = first ? 1 : 0.6
     if (first) { for (let i = 0; i < 500; i++) { tick(); S.alpha = Math.max(S.alpha, 0.05) } S.alpha = 0.1 }
     S.touched = false
