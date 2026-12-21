@@ -791,7 +791,6 @@ export default function App() {
 
   // Grouped search results: one row each for projects, organizations, tech stack and related projects.
   const res = SEARCH_V2 && q ? ontoSearch(q) : null
-  const ROWSEC = 'margin-top: 28px; padding-top: 20px; border-top: 1px solid #2A2B30'
   const ROWH = "font-family: 'Space Grotesk', sans-serif; font-size: 20px; margin: 0 0 4px"
   const GRID = 'display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); margin: 8px -12px 0'
   const LOGOBOX = "position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 8px; box-sizing: border-box"
@@ -820,25 +819,25 @@ export default function App() {
     return (
       <>
         {proj.length > 0 && (
-          <section aria-label="Projects" style={S('margin-top: 20px')}>
+          <section className="srow" aria-label="Projects">
             <h2 style={S(ROWH)}>Projects</h2>
             <div style={S(GRID)}>{proj.map((p) => <ProjectCard key={p.id} p={p} grid onOpen={() => open(p.id)} />)}</div>
           </section>
         )}
         {orgCards.length > 0 && (
-          <section aria-label="Organization" style={S(ROWSEC)}>
+          <section aria-label="Organization" className="srow">
             <h2 style={S(ROWH)}>Organization</h2>
             <div style={S(GRID)}>{orgCards}</div>
           </section>
         )}
         {res.tools.length > 0 && (
-          <section aria-label="Tech stack" style={S(ROWSEC)}>
+          <section aria-label="Tech stack" className="srow">
             <h2 style={S(ROWH)}>Tech stack</h2>
             <div style={S(GRID)}>{res.tools.map((n) => <ToolCard key={n} x={stackTool(n)} grid onFind={search} />)}</div>
           </section>
         )}
         {rel.length > 0 && (
-          <section aria-label="Other related projects" style={S(ROWSEC)}>
+          <section aria-label="Other related projects" className="srow">
             <h2 style={S(ROWH)}>Other related projects</h2>
             <p style={S('margin: 0; color: #A9AAAF; font-size: 14px')}>Most in common first</p>
             <div style={S(GRID)}>{rel.map((p) => <ProjectCard key={p.id} p={p} grid onOpen={() => open(p.id)} />)}</div>
