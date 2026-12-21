@@ -423,8 +423,8 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
   .gv-head { padding: 16px 16px 0; }
   .gv-title { font-size: 22px; }
   .gv-sub { font-size: 13px; }
-  .gv-card { left: 12px; bottom: 12px; }
-  .gv-zoom { right: 12px; bottom: 12px; }
+  .gv-card { left: 12px; bottom: 60px; }
+  .gv-zoom { right: auto; left: 12px; bottom: 12px; flex-direction: row; }
 }
 
 /* The view switch: like a light and dark mode toggle, one icon on each side */
