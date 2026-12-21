@@ -276,8 +276,8 @@ function ProjectCard({ p, grid, onOpen }) {
 }
 
 // Grouped search over the ontology (src/data/ontology.json, public part only).
-// Shows only with ?search-preview in the address until he says it can go live.
-const SEARCH_V2 = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('search-preview')
+// Live for everyone since Dec 22 (his word). Set false to fall back to the old projects-only search.
+const SEARCH_V2 = true
 const OE = Object.fromEntries(ONTO.entities.map((e) => [e.id, e]))
 const OUT = {}
 const OIN = {}
