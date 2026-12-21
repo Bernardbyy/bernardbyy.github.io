@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CHAT_FALLBACK, matchRules } from './data/chatRules.js'
 import ONTO from './data/ontology.json'
+import GraphView from './GraphView.jsx'
 import { trackOrigins, recentOrigin, keyOf, findByKey, flipFrom, growFrom, pageTransition, rubberBand, reduced, slidePanel, foldHeight, zf, morphZoom } from './motion.js'
 import headshot from './assets/site/headshot.jpg'
 import banner from './assets/site/banner-kinabalu-peak-wide.jpg'
@@ -76,6 +77,35 @@ const ICONBTN = 'width: 32px; height: 32px; border-radius: 16px; border: 0; back
 const resumeHref = RESUME_FILE ? import.meta.env.BASE_URL + RESUME_FILE : ''
 
 // ---- Address bar: #/ home, #/all, #/all/agents, #/search/<words>, #/p/<id> ----
+// Knowledge graph view: shown only on the preview link (?graph-preview, or =2 / =3 for other switch icons).
+const GRAPH_PREVIEW = (() => { try { const m = window.location.search.match(/[?&]graph-preview(?:=(\d))?/); return m ? (+m[1] || 1) : 0 } catch { return 0 } })()
+const SWITCH_ICONS = {
+  1: { // grid of cards / network hub
+    l: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+    r: 'M14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM7 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM21 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM7 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM21 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM6.5 6.5l3.7 3.7M17.5 6.5l-3.7 3.7M6.5 17.5l3.7-3.7M17.5 17.5l-3.7-3.7',
+  },
+  2: { // stacked cards / three linked nodes
+    l: 'M4 5h16v5H4zM4 14h16v5H4z',
+    r: 'M20.5 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM8.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM20.5 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6',
+  },
+  3: { // vinyl record / star constellation
+    l: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM12 17a5 5 0 0 1-5-5',
+    r: 'M4 18l5-9 6 5 5-9M5.6 18a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM10.6 9a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM16.6 14a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM21.6 5a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0z',
+  },
+}
+function ViewSwitch({ on, onToggle, small }) {
+  const ic = SWITCH_ICONS[GRAPH_PREVIEW] || SWITCH_ICONS[1]
+  const sz = small ? 15 : 17
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label="Knowledge graph view" title={on ? 'Back to the normal view' : 'Switch to the knowledge graph'}
+      className={'vswitch' + (on ? ' on' : '') + (small ? ' sm' : '')} onClick={onToggle}>
+      <span className="vswitch-knob" aria-hidden="true" />
+      <span className="vswitch-ico l" aria-hidden="true"><svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={ic.l} /></svg></span>
+      <span className="vswitch-ico r" aria-hidden="true"><svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={ic.r} /></svg></span>
+    </button>
+  )
+}
+
 function parseHash(hash) {
   const parts = (hash || '').replace(/^#\/?/, '').split('/').map((x) => { try { return decodeURIComponent(x) } catch { return x } })
   if (parts[0] === 'p' && byId(parts[1])) return { view: 'detail', cur: parts[1], cat: '', q: '' }
@@ -83,11 +113,13 @@ function parseHash(hash) {
   if (parts[0] === 'tools' && TOOLKIT.some((g) => g.key === parts[1])) return { view: 'tools', cat: parts[1], q: '' }
   if (parts[0] === 'search') return { view: 'all', cat: '', q: parts.slice(1).join('/') }
   if (parts[0] === 'browse') return { view: 'browse', cat: '', q: '' }
+  if (parts[0] === 'graph' && GRAPH_PREVIEW) return { view: 'graph', cat: '', q: '' }
   return { view: 'home', cat: '', q: '' }
 }
 function toHash(n) {
   if (n.view === 'detail') return '#/p/' + n.cur
   if (n.view === 'browse') return '#/browse'
+  if (n.view === 'graph') return '#/graph'
   if (n.view === 'all' && n.q) return '#/search/' + encodeURIComponent(n.q)
   if (n.view === 'tools') return '#/tools/' + n.cat
   if (n.view === 'all') return '#/all' + (n.cat ? '/' + n.cat : '')
@@ -473,6 +505,11 @@ export default function App() {
   }
   const step = (d) => open(ids[(ids.indexOf(nav.cur) + d + ids.length) % ids.length])
   const search = (v) => go({ view: 'all', q: v, cat: '' })
+  const toggleGraph = () => {
+    if (nav.view !== 'graph') { go({ view: 'graph', cat: '', q: '' }); return }
+    if (nav.i > 0) window.history.back()
+    else go({ view: 'home', cat: '', q: '' })
+  }
 
   useLayoutEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = restoreTop.current || 0
@@ -1018,6 +1055,7 @@ export default function App() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F3F1" strokeWidth="2" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
         </button>
         <span className="only-sm one" style={S("flex: 1 1 auto; min-width: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px")}>Bernard Boon</span>
+        {GRAPH_PREVIEW > 0 && <span className="only-sm" style={S('flex: 0 0 auto; display: flex')}><ViewSwitch small on={nav.view === 'graph'} onToggle={toggleGraph} /></span>}
         <div className="hide-sm" style={S('flex: 1 1 0')} />
         <button onClick={() => go({ view: 'home', cat: '', q: '' })} aria-label="Home" className="hov hide-sm glow" style={S('flex: 0 0 auto; width: 48px; height: 48px; border-radius: 24px; border: 0; background: #1F2023; display: flex; align-items: center; justify-content: center')}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F3F1" strokeWidth="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg>
@@ -1031,6 +1069,7 @@ export default function App() {
             style={S('flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: #F3F3F1; font-size: 15px; font-family: inherit')}
           />
         </label>
+        {GRAPH_PREVIEW > 0 && <span className="hide-sm" style={S('flex: 0 0 auto; display: flex')}><ViewSwitch on={nav.view === 'graph'} onToggle={toggleGraph} /></span>}
         <div style={S('flex: 1 1 0')} />
         <a href={GITHUB} target="_blank" rel="noreferrer" aria-label="GitHub" className="hov hide-sm glow" style={S('display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto')}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F3F1" strokeWidth="1.8" aria-hidden="true"><path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.5 2.5 5.5 2.8 5.5 2.8a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.2c0 4.6 2.8 5.6 5.5 6a3 3 0 0 0-.8 2.3V21" /></svg>
@@ -1117,6 +1156,9 @@ export default function App() {
         {/* CENTER */}
         <main ref={mainRef} onScroll={onMainScroll} className="page" style={S('background: #121316; border-radius: 8px; overflow-y: auto; overflow-x: hidden; min-height: 0')}>
           <div className="band-y">
+          {nav.view === 'graph' && (
+            <GraphView onOpen={(id) => open(id)} onFind={search} onSide={() => go({ view: 'all', cat: 'extra', q: '' })} onClose={toggleGraph} />
+          )}
           {nav.view === 'home' && (
             <div className="pad">
               {catChips}

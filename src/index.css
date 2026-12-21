@@ -373,3 +373,72 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 /* Grouped search rows: a line only between rows, never under the title */
 .srow { margin-top: 20px; }
 .srow + .srow { margin-top: 28px; padding-top: 20px; border-top: 1px solid #2A2B30; }
+
+/* Knowledge graph view */
+.gv { position: relative; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, rgba(30, 215, 96, 0.07), rgba(30, 215, 96, 0) 55%), #121316; }
+.gv-svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; }
+.gv-svg:active { cursor: grabbing; }
+.gv-link { stroke: #34353B; stroke-width: 1.2; transition: stroke 0.2s ease, opacity 0.2s ease; }
+.gv-project_org, .gv-project_side { stroke: #3E4A44; stroke-dasharray: 4 4; }
+.gv-project_tag { stroke: #2C3A35; }
+.gv-focus .gv-link { opacity: 0.18; }
+.gv-focus .gv-link.on { opacity: 1; stroke: #1ED760; stroke-width: 1.6; }
+.gv-node { cursor: pointer; outline: none; transition: opacity 0.2s ease; }
+.gv-node.dim { opacity: 0.22; }
+.gv-ring { fill: none; stroke: #1ED760; stroke-width: 2; opacity: 0; transition: opacity 0.2s ease; }
+.gv-node.hot .gv-ring, .gv-node:focus-visible .gv-ring { opacity: 1; }
+.gv-edge { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; }
+.gv-ini-bg { fill: #2A2B30; }
+.gv-ini { fill: #F3F3F1; font: 700 15px 'Space Grotesk', sans-serif; text-anchor: middle; pointer-events: none; }
+.gv-ini.small { font-size: 10px; }
+.gv-org-bg { fill: #1F3A2C; stroke: #1ED760; stroke-opacity: 0.45; stroke-width: 1.2; }
+.gv-side .gv-org-bg { fill: #2C2440; stroke: #B48CFF; }
+.gv-org-ico { fill: none; stroke: #CFF5DC; stroke-width: 2; stroke-linejoin: round; pointer-events: none; }
+.gv-side .gv-org-ico { stroke: #E5D8FF; }
+.gv-tag-dot { fill: #3FD0B0; }
+.gv-label { fill: #A9AAAF; font-size: 11px; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #121316; stroke-width: 3px; stroke-linejoin: round; }
+.gv-l-project { fill: #F3F3F1; font-size: 13px; font-weight: 600; }
+.gv-l-org, .gv-l-side { fill: #DCDDDF; font-size: 12px; font-weight: 600; }
+.gv-l-tool, .gv-l-tag { opacity: 0; transition: opacity 0.2s ease; }
+.gv-near .gv-l-tool, .gv-near .gv-l-tag, .gv-node.near .gv-l-tool, .gv-node.near .gv-l-tag { opacity: 1; }
+.gv-node.hot .gv-label { fill: #FFFFFF; }
+.gv-head { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 22px 24px 0; pointer-events: none; }
+.gv-head > * { pointer-events: auto; }
+.gv-title { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; color: #F3F3F1; }
+.gv-sub { margin-top: 4px; max-width: 560px; font-size: 14px; line-height: 1.45; color: #A9AAAF; }
+.gv-close { flex: 0 0 auto; width: 40px; height: 40px; border: 0; border-radius: 20px; display: flex; align-items: center; justify-content: center; background: #1F2023; color: #F3F3F1; transition: background 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.gv-close:hover { background: #2A2B30; transform: scale(1.06); }
+.gv-chips { position: absolute; left: 24px; top: 96px; display: flex; flex-wrap: wrap; gap: 8px; }
+.gv-chip { height: 32px; padding: 0 14px; border-radius: 16px; border: 0; background: #2A2B30; color: #F3F3F1; font-size: 14px; transition: background 0.2s ease, color 0.2s ease; }
+.gv-chip:hover { background: #34353B; }
+.gv-chip.on { background: #F3F3F1; color: #08090B; }
+.gv-card { position: absolute; left: 24px; bottom: 20px; min-width: 200px; max-width: 320px; padding: 12px 14px; border-radius: 10px; background: rgba(31, 32, 35, 0.92); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); opacity: 0; transform: translateY(6px); transition: opacity 0.2s ease, transform 0.2s ease; pointer-events: none; }
+.gv-card.show { opacity: 1; transform: none; }
+.gv-card-name { font-weight: 700; font-size: 15px; color: #F3F3F1; }
+.gv-card-sub { margin-top: 2px; font-size: 13px; color: #A9AAAF; }
+.gv-zoom { position: absolute; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 6px; }
+.gv-zoom button { width: 36px; height: 36px; border: 0; border-radius: 18px; background: #1F2023; color: #F3F3F1; font-size: 18px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+.gv-zoom button:hover { background: #2A2B30; }
+@media (max-width: 760px) {
+  .gv-head { padding: 16px 16px 0; }
+  .gv-title { font-size: 22px; }
+  .gv-sub { font-size: 13px; }
+  .gv-chips { left: 16px; top: 108px; }
+  .gv-card { left: 12px; bottom: 12px; }
+  .gv-zoom { right: 12px; bottom: 12px; }
+}
+
+/* The view switch: like a light and dark mode toggle, one icon on each side */
+.vswitch { position: relative; flex: 0 0 auto; width: 76px; height: 40px; padding: 0; border: 0; border-radius: 20px; background: #1F2023; cursor: pointer; display: flex; align-items: center; justify-content: space-between; box-shadow: inset 0 0 0 1px #2A2B30; transition: background 0.25s ease, box-shadow 0.25s ease; }
+.vswitch:hover { box-shadow: inset 0 0 0 1px #3A3B40; }
+.vswitch.on { background: #16301F; box-shadow: inset 0 0 0 1px rgba(30, 215, 96, 0.45); }
+.vswitch-knob { position: absolute; top: 4px; left: 4px; width: 32px; height: 32px; border-radius: 16px; background: #F3F3F1; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s ease; }
+.vswitch.on .vswitch-knob { transform: translateX(36px); background: #1ED760; }
+.vswitch-ico { position: relative; z-index: 1; width: 32px; height: 32px; margin: 0 4px; display: flex; align-items: center; justify-content: center; color: #A9AAAF; transition: color 0.25s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.vswitch:not(.on) .vswitch-ico.l, .vswitch.on .vswitch-ico.r { color: #08090B; }
+.vswitch.on .vswitch-ico.r { transform: rotate(60deg); }
+.vswitch.sm { width: 64px; height: 34px; }
+.vswitch.sm .vswitch-knob { width: 26px; height: 26px; }
+.vswitch.sm.on .vswitch-knob { transform: translateX(30px); }
+.vswitch.sm .vswitch-ico { width: 26px; height: 26px; }
+@media (prefers-reduced-motion: reduce) { .vswitch-knob, .vswitch-ico { transition: none; } .vswitch.on .vswitch-ico.r { transform: none; } }
