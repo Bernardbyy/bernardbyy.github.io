@@ -1412,7 +1412,7 @@ export default function App() {
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C9CACE" strokeWidth="2" aria-hidden="true" style={S('flex: 0 0 auto')}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
                     <div>
                       <div style={S('font-weight: 600; font-size: 15px')}>Built for an employer, so the code and screens stay private</div>
-                      <p style={S('margin: 6px 0 0; color: #C9CACE; font-size: 14px; line-height: 1.5')}>Happy to walk through it live in an interview, with screenshots and a demo.</p>
+                      <p style={S('margin: 6px 0 0; color: #C9CACE; font-size: 14px; line-height: 1.5')}>Open to High Level Walkthrough in Person</p>
                     </div>
                   </div>
                 )}

@@ -141,6 +141,7 @@ const BG = {
   python: '#E8F1FA', fastapi: '#E0F4F2', docker: '#E3F4FB', azure: '#E5F1FB', googlecloud: '#F1F3F4', cloudflare: '#FEF0E3',
   git: '#FDE8E3', nextjs: '#EDEDED', react: '#20232A', javascript: '#FFF7CC',
   pandas: '#150458', duckdb: '#FFF000', mysql: '#00546B', kafka: '#E9E7F2', presidio: '#ECE6F7',
+  'azure-openai': '#E5F1FB', 'api-management': '#E5F1FB', 'azure-ai-search': '#E5F1FB',
   numpy: '#E6EEF3', falcon: '#FFF4E0', gmail: '#FFFFFF', googlemaps: '#FFFFFF',
 }
 const t = (name, file, kind, find) => ({ name, icon: icon(file), bg: BG[file] || '#2A2B30', kind, find: find === undefined ? name : find })
@@ -211,8 +212,12 @@ const MORE_TOOLS = [
   t('Gmail API', 'gmail', 'Email', ''),
   t('Places API', 'googlemaps', 'Maps data', ''),
   t('pyannote', 'pyannote', 'Speaker labels', ''),
+  // Azure services: their own logos on the Enterprise AI Platform page only, not on the home toolkit rows.
+  t('Azure OpenAI', 'azure-openai', 'LLM provider', ''),
+  t('API Management', 'api-management', 'API gateway', ''),
+  t('Azure AI Search', 'azure-ai-search', 'Search', ''),
 ]
-const SAME_LOGO = { ChatGPT: 'OpenAI', 'Azure OpenAI': 'Azure', 'API Management': 'Azure', 'Azure AI Search': 'Azure' }
+const SAME_LOGO = { ChatGPT: 'OpenAI' }
 const KIND = {
   ChatGPT: 'LLM provider', 'Azure OpenAI': 'LLM provider', 'API Management': 'API gateway', 'Azure AI Search': 'Search',
   PyMuPDF: 'PDF parsing', pyannote: 'Speaker labels',
