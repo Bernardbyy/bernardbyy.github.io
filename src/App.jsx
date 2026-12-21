@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CHAT_FALLBACK, matchRules } from './data/chatRules.js'
+import ONTO from './data/ontology.json'
 import { trackOrigins, recentOrigin, keyOf, findByKey, flipFrom, growFrom, pageTransition, rubberBand, reduced, slidePanel, foldHeight, zf, morphZoom } from './motion.js'
 import headshot from './assets/site/headshot.jpg'
 import banner from './assets/site/banner-kinabalu-peak-wide.jpg'
@@ -272,6 +273,59 @@ function ProjectCard({ p, grid, onOpen }) {
       {p.tags && <span className="tagrow" aria-label={'Tags: ' + p.tags.join(', ')}>{p.tags.map((x) => <span key={x} className="tag">{x}</span>)}</span>}
     </button>
   )
+}
+
+// Grouped search over the ontology (src/data/ontology.json, public part only).
+// Shows only with ?search-preview in the address until he says it can go live.
+const SEARCH_V2 = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('search-preview')
+const OE = Object.fromEntries(ONTO.entities.map((e) => [e.id, e]))
+const OUT = {}
+const OIN = {}
+for (const l of ONTO.links) { (OUT[l.from] = OUT[l.from] || []).push(l); (OIN[l.to] = OIN[l.to] || []).push(l) }
+const outs = (id, rel) => (OUT[id] || []).filter((l) => !rel || l.rel === rel).map((l) => l.to)
+const ins = (id, rel) => (OIN[id] || []).filter((l) => !rel || l.rel === rel).map((l) => l.from)
+const otext = (e) => {
+  const bits = [e.name, ...(e.aka || [])]
+  if (e.type === 'Project') bits.push(e.summary || '', e.vis === 'public' ? 'public' : 'private')
+  if (e.type === 'Role') bits.push(...outs(e.id, 'at').map((o) => OE[o].name))
+  if (e.type === 'Qualification') bits.push(e.cgpa ? 'CGPA ' + e.cgpa : '', e.when || '', ...outs(e.id, 'from').flatMap((o) => [OE[o].name, ...(OE[o].aka || [])]))
+  return bits.join(' ').toLowerCase()
+}
+const OTEXT = Object.fromEntries(ONTO.entities.map((e) => [e.id, otext(e)]))
+function ontoSearch(raw) {
+  const q = raw.trim().toLowerCase()
+  if (q.length < 2) return null
+  const hit = ONTO.entities.filter((e) => OTEXT[e.id].includes(q))
+  const projects = new Set(), orgs = new Set(), quals = new Set(), tools = new Set()
+  for (const e of hit) {
+    if (e.type === 'Project') projects.add(e.id)
+    else if (e.type === 'Organization') { orgs.add(e.id); ins(e.id, 'built_at').forEach((x) => projects.add(x)); ins(e.id, 'from').forEach((x) => quals.add(x)) }
+    else if (e.type === 'Role') { outs(e.id, 'at').forEach((x) => orgs.add(x)); ins(e.id, 'done_as').forEach((x) => projects.add(x)) }
+    else if (e.type === 'Qualification') quals.add(e.id)
+    else if (e.type === 'Tool') { tools.add(e.id); ins(e.id, 'uses').forEach((x) => projects.add(x)) }
+    else if (e.type === 'ToolGroup') ins(e.id, 'in_group').forEach((x) => tools.add(x))
+    else ins(e.id).forEach((x) => { if (OE[x] && OE[x].type === 'Project') projects.add(x) })
+  }
+  const orgHit = orgs.size + quals.size > 0
+  const toolHit = tools.size > 0
+  for (const p of projects) {
+    if (!orgHit) outs(p, 'built_at').forEach((x) => orgs.add(x))
+    if (!toolHit) outs(p, 'uses').forEach((x) => tools.add(x))
+  }
+  // Related: other projects ranked by how many things they share with the ones found.
+  const near = new Map()
+  for (const p of projects) for (const n of outs(p)) near.set(n, (near.get(n) || 0) + 1)
+  const related = ONTO.entities.filter((e) => e.type === 'Project' && !projects.has(e.id))
+    .map((e) => ({ id: e.id, score: outs(e.id).filter((n) => n !== 'side' && near.has(n)).length }))
+    .filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 6).map((x) => x.id)
+  const strip = (id) => id.slice(id.indexOf(':') + 1)
+  return {
+    projects: [...projects].map(strip),
+    orgs: [...orgs].filter((id) => OE[id].kind === 'employer').map((id) => ({ id, org: OE[id], role: ins(id, 'at').map((r) => OE[r])[0] })),
+    quals: [...quals].map((id) => ({ q: OE[id], school: OE[outs(id, 'from')[0]] })),
+    tools: [...tools].map((id) => OE[id].name),
+    related: related.map(strip),
+  }
 }
 
 // A tool in the toolkit rows: a round logo, its name, and a small grey label.
@@ -735,6 +789,66 @@ export default function App() {
     if (nav.view !== 'home') go({ view: 'home', cat: '', q: '' })
   }
 
+  // Grouped search results: one row each for projects, organizations, tech stack and related projects.
+  const res = SEARCH_V2 && q ? ontoSearch(q) : null
+  const ROWSEC = 'margin-top: 28px; padding-top: 20px; border-top: 1px solid #2A2B30'
+  const ROWH = "font-family: 'Space Grotesk', sans-serif; font-size: 20px; margin: 0 0 4px"
+  const GRID = 'display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); margin: 8px -12px 0'
+  const LOGOBOX = "position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 8px; box-sizing: border-box"
+  const orgCard = (key, logo, bg, size, title, sub, extra, to) => (
+    <button key={key} className="card glow" onClick={() => jump(to)} style={S(GRIDCARD)}>
+      <span style={S(LOGOBOX + '; background: ' + bg)}>{logo && <img src={logo} alt="" style={S('width: ' + (size || '70%') + '; height: ' + (size || '70%') + '; object-fit: contain; display: block')} />}</span>
+      <span className="clamp2" style={S('display: block; font-size: 16px; font-weight: 500; margin-top: 8px; line-height: 1.3')}>{title}</span>
+      <span className="clamp2" style={S('display: block; font-size: 14px; color: #A9AAAF; margin-top: 4px')}>{sub}</span>
+      {extra && <span style={S('display: block; font-size: 14px; color: #FFFFFF; font-weight: 500; margin-top: 4px')}>{extra}</span>}
+    </button>
+  )
+  const grouped = res && (() => {
+    const proj = res.projects.map(byId).filter(Boolean)
+    const rel = res.related.map(byId).filter(Boolean)
+    const orgCards = [
+      ...res.orgs.map(({ id, org, role }) => {
+        const x = EXPERIENCE.find((e) => e.org === org.name) || {}
+        return orgCard(id, x.logo, x.bg || '#2A2B30', x.size, org.name, role ? role.name : '', role ? role.when : '', 'experience')
+      }),
+      ...res.quals.map(({ q: qu, school }) => {
+        const b = EDUCATION.find((e) => e.title === qu.name) || {}
+        return orgCard(qu.id, b.logo, b.bg || '#2A2B30', b.size, qu.name, school ? school.name : '', qu.cgpa ? 'CGPA ' + qu.cgpa : '', 'education')
+      }),
+    ]
+    const empty = !proj.length && !orgCards.length && !res.tools.length
+    return (
+      <>
+        {proj.length > 0 && (
+          <section aria-label="Projects" style={S('margin-top: 20px')}>
+            <h2 style={S(ROWH)}>Projects</h2>
+            <div style={S(GRID)}>{proj.map((p) => <ProjectCard key={p.id} p={p} grid onOpen={() => open(p.id)} />)}</div>
+          </section>
+        )}
+        {orgCards.length > 0 && (
+          <section aria-label="Organization" style={S(ROWSEC)}>
+            <h2 style={S(ROWH)}>Organization</h2>
+            <div style={S(GRID)}>{orgCards}</div>
+          </section>
+        )}
+        {res.tools.length > 0 && (
+          <section aria-label="Tech stack" style={S(ROWSEC)}>
+            <h2 style={S(ROWH)}>Tech stack</h2>
+            <div style={S(GRID)}>{res.tools.map((n) => <ToolCard key={n} x={stackTool(n)} grid onFind={search} />)}</div>
+          </section>
+        )}
+        {rel.length > 0 && (
+          <section aria-label="Other related projects" style={S(ROWSEC)}>
+            <h2 style={S(ROWH)}>Other related projects</h2>
+            <p style={S('margin: 0; color: #A9AAAF; font-size: 14px')}>Most in common first</p>
+            <div style={S(GRID)}>{rel.map((p) => <ProjectCard key={p.id} p={p} grid onOpen={() => open(p.id)} />)}</div>
+          </section>
+        )}
+        {empty && <p style={S('color: #A9AAAF; font-size: 15px; margin-top: 16px')}>Nothing matches that yet. Try E-Genting, TAR UMT, LangGraph or privacy.</p>}
+      </>
+    )
+  })()
+
   const catChips = (
     <div className="chips" style={S('display: flex; flex-wrap: wrap; gap: 8px')}>
       <Chip sel={!nav.cat && !q} onClick={() => go({ view: nav.view === 'home' ? 'home' : 'all', cat: '', q: '' })}>All</Chip>
@@ -1128,11 +1242,13 @@ export default function App() {
             <div className="pad">
               {catChips}
               <h1 style={S("font-family: 'Space Grotesk', sans-serif; font-size: 32px; margin: 32px 0 4px")}>{q ? 'Results for “' + nav.q.trim() + '”' : nav.cat ? CATS[nav.cat].name : 'All projects'}</h1>
+              {grouped || (<>
               <p style={S('margin: 0; color: #A9AAAF; font-size: 14px')}>{q || nav.cat ? hits.length + (hits.length === 1 ? ' project' : ' projects') : '4 public with screens and demos, 6 built for employers and shown live in interviews'}</p>
               <div style={S('display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); margin: 16px -12px 0')}>
                 {hits.map((p) => <ProjectCard key={p.id} p={p} grid onOpen={() => open(p.id)} />)}
               </div>
               {hits.length === 0 && <p style={S('color: #A9AAAF; font-size: 15px')}>Nothing matches that yet. Try agents, privacy, vision or a tool like Whisper.</p>}
+              </>)}
             </div>
           )}
 
@@ -1164,7 +1280,7 @@ export default function App() {
                   style={S('flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: #08090B; font-size: 16px; font-weight: 600; font-family: inherit')}
                 />
               </label>
-              {q ? (
+              {grouped ? <div>{grouped}</div> : q ? (
                 <div style={S('margin-top: 18px')}>
                   <p style={S('margin: 0 0 8px; color: #A9AAAF; font-size: 14px')}>{hits.length + (hits.length === 1 ? ' project' : ' projects')}</p>
                   {hits.map((p) => (
