@@ -7,7 +7,7 @@ import { PROJECTS, stackTool } from './data/content.js'
 const coverOf = (p) => (p ? (p.shots ? p.shots[0].src : p.img || p.cover || '') : '')
 const R = { project: 30, org: 22, side: 22, tool: 15, tag: 9 }
 const LEN = { project_tool: 110, project_org: 150, project_side: 140, project_tag: 90 }
-const CHARGE = { project: 6, org: 2, side: 2, tool: 1, tag: 0.8 }
+const CHARGE = { project: 9, org: 2, side: 2, tool: 1, tag: 0.8 }
 const WIDE = new Set(['Recharts', 'spaCy'])
 
 function buildGraph(show) {
@@ -96,6 +96,7 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
   }
   const tick = () => {
     const S = sim.current; const P = S.pos; const N = graph.nodes; const a = S.alpha
+    if (!S.ax) { const wide = Math.max(0.6, Math.min(2.4, (S.w || 800) / Math.max(1, (S.h || 560) - (S.top || 150)))); S.ax = 1 / wide; S.ay = wide }
     for (let i = 0; i < N.length; i++) {
       const p = P[N[i].id]
       for (let j = i + 1; j < N.length; j++) {
@@ -107,6 +108,7 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
         p.vx -= (dx / d) * f; p.vy -= (dy / d) * f; q.vx += (dx / d) * f; q.vy += (dy / d) * f
         const min = R[N[i].type] + R[N[j].type] + (N[i].type === 'project' || N[j].type === 'project' ? 26 : 10)
         if (d < min) { const push = ((min - d) / d) * 0.5; p.x -= dx * push; p.y -= dy * push; q.x += dx * push; q.y += dy * push }
+        if (N[i].type === 'project' && N[j].type === 'project' && Math.abs(dx) < 150 && Math.abs(dy) < 44) { const sy = dy >= 0 ? 1 : -1; const push = (44 - Math.abs(dy)) * 0.25; p.y -= sy * push; q.y += sy * push }
       }
     }
     for (const l of graph.links) {
@@ -117,8 +119,8 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
     }
     for (const n of N) {
       const p = P[n.id]
-      const pull = n.type === 'project' ? 0.006 : 0.002
-      p.vx -= p.x * pull * a; p.vy -= p.y * pull * a
+      const pull = n.type === 'project' ? 0.02 : 0.006
+      p.vx -= p.x * pull * a * S.ax; p.vy -= p.y * pull * a * S.ay
       if (p.fixed) { p.vx = 0; p.vy = 0; continue }
       p.vx *= 0.6; p.vy *= 0.6; p.x += p.vx; p.y += p.vy
     }
