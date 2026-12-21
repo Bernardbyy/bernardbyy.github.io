@@ -377,8 +377,8 @@ export function slidePanel(el, { back = false, follow = null } = {}) {
   if (!el || reduced() || !el.animate) return Promise.resolve()
   // The panel grows out of the collapsed rail (48px wide) and the middle panel's right edge rides along with it.
   // Both move by the same pixel amounts with the same easing, so they stay stuck together the whole way.
-  // Only transform on the panel and margin on the middle box change; the middle's content is held at one width
-  // while it moves, so nothing inside re-wraps frame by frame.
+  // The middle box's margin moves with the panel and its content reflows as it goes, so the cards stretch
+  // and the rows recount live (his ask: the middle section stays elastic).
   const W = el.getBoundingClientRect().width / zf()
   const far = Math.max(0, W - 48)
   const steps = back
@@ -388,18 +388,10 @@ export function slidePanel(el, { back = false, follow = null } = {}) {
   const opts = { duration: back ? 380 : 620, fill: back ? 'forwards' : 'none' }
   el.style.willChange = 'transform'
   const runs = [el.animate(steps.map(frame((x) => ({ transform: `translate3d(${x}px, 0, 0)` }))), opts)]
-  const inner = follow && follow.firstElementChild
-  if (follow && inner) {
-    const now = inner.getBoundingClientRect().width / zf()
-    // Opening: hold the content at its final (current) width. Closing: lay it out at its final, wider width now,
-    // and let the growing panel uncover it.
-    inner.style.width = (back ? now + far : now) + 'px'
-    runs.push(follow.animate(steps.map(frame((x) => ({ marginRight: `${-x}px` }))), opts))
-  }
+  if (follow) runs.push(follow.animate(steps.map(frame((x) => ({ marginRight: `${-x}px` }))), opts))
   return Promise.all(runs.map((a) => a.finished.catch(() => {}))).then(() => {
     el.style.willChange = ''
-    if (inner && !back) inner.style.width = ''
-    return () => { if (inner) inner.style.width = ''; runs.forEach((a) => a.cancel()) }
+    return () => { runs.forEach((a) => a.cancel()) }
   })
 }
 

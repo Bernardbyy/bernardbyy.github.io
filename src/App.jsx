@@ -73,8 +73,6 @@ const CARD = 'flex: 0 0 196px; width: 196px; min-width: 196px; max-width: 196px;
 const GRIDCARD = 'min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start; padding: 12px; border: 0; border-radius: 8px; background: transparent; color: #F3F3F1; text-align: left'
 const ICONBTN = 'width: 32px; height: 32px; border-radius: 16px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center'
 const resumeHref = RESUME_FILE ? import.meta.env.BASE_URL + RESUME_FILE : ''
-// The in-page resume viewer shows only with ?resume-preview in the address until he says it can go live.
-const RV_ON = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('resume-preview')
 
 // ---- Address bar: #/ home, #/all, #/all/agents, #/search/<words>, #/p/<id> ----
 function parseHash(hash) {
@@ -999,7 +997,7 @@ export default function App() {
             <a href={LINKEDIN} target="_blank" rel="noreferrer" className="row glow" style={S(SIDELINK)}><Icon d={ICON.linkedin} size={20} />LinkedIn</a>
             <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="row glow" style={S(SIDELINK)}><Icon d={ICON.whatsapp} size={20} />WhatsApp</a>
             <a href={'mailto:' + EMAIL} className="row glow" style={S(SIDELINK)}><Icon d={ICON.mail} size={20} />Email me</a>
-            <a href={resumeHref || '#/'} onClick={(e) => { if (RV_ON) openResume(e); else onResume(e); if (!resumeHref) jump('experience') }} download={resumeHref && !RV_ON ? '' : undefined} className="row glow" style={S(SIDELINK)}><Icon d={ICON.resume} size={20} />View resume</a>
+            <a href={resumeHref || '#/'} onClick={(e) => { openResume(e); if (!resumeHref) jump('experience') }} className="row glow" style={S(SIDELINK)}><Icon d={ICON.resume} size={20} />View resume</a>
           </div>
         </aside>
 
@@ -1051,7 +1049,7 @@ export default function App() {
                 <section id="sec-experience" className="o2" aria-label="Experience">
                   <div style={S('display: flex; align-items: baseline; justify-content: space-between; gap: 12px')}>
                     <h2 style={S(H2)}>Experience</h2>
-                    <span style={S('display: inline-flex; align-items: center; gap: 6px')}>{RV_ON && <a className="dl-resume" href={resumeHref || '#/'} onClick={openResume}>View</a>}<a className="dl-resume dl-rainbow" href={resumeHref || '#/'} onClick={onResume} download={resumeHref ? '' : undefined}>Download resume</a></span>
+                    <a className="dl-resume dl-rainbow" href={resumeHref || '#/'} onClick={onResume} download={resumeHref ? '' : undefined}>Download resume</a>
                   </div>
                   {resumeNote && !resumeHref && <p style={S('margin: 0; color: #F2C27A; font-size: 13px')}>The resume download is coming soon. For now, <a href={'mailto:' + EMAIL}>email me</a> and I’ll send it over.</p>}
                   <div className="only-sm" style={S('display: flex; flex-direction: column; gap: 4px; margin-top: 10px')}>
