@@ -146,7 +146,9 @@ const BG = {
   'azure-openai': '#E5F1FB', 'api-management': '#E5F1FB', 'azure-ai-search': '#E5F1FB',
   numpy: '#E6EEF3', falcon: '#FFF4E0', gmail: '#FFFFFF', googlemaps: '#FFFFFF',
 }
-const t = (name, file, kind, find) => ({ name, icon: icon(file), bg: BG[file] || '#2A2B30', kind, find: find === undefined ? name : find })
+// Wordmark logos (wide, no square mark) get more room in the disc.
+const WIDE = new Set(['recharts', 'spacy'])
+const t = (name, file, kind, find) => ({ name, icon: icon(file), wide: WIDE.has(file), bg: BG[file] || '#2A2B30', kind, find: find === undefined ? name : find })
 
 export const TOOLKIT = [
   {

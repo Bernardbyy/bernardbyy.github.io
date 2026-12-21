@@ -333,7 +333,7 @@ function ToolCard({ x, grid, onFind }) {
   const uses = x.find ? PROJECTS.filter((p) => p.stack.join(' ').toLowerCase().includes(x.find.toLowerCase())).length : 0
   const inner = (
     <>
-      <span className="disc" style={{ '--bg': x.bg }}>{x.icon ? <img src={x.icon} alt="" loading="lazy" /> : <span className="disc-ini">{x.ini}</span>}</span>
+      <span className="disc" style={{ '--bg': x.bg }}>{x.icon ? <img src={x.icon} alt="" loading="lazy" className={x.wide ? 'wide' : undefined} /> : <span className="disc-ini">{x.ini}</span>}</span>
       <span className="one" style={S('display: block; font-size: 16px; font-weight: 500; margin-top: 8px')}>{x.name}</span>
       <span className="one" style={S('display: block; font-size: 14px; color: #A9AAAF; margin-top: 4px')}>{x.kind}</span>
     </>

@@ -1,5 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" role="application" tabindex="0" class="recharts-surface" width="200" height="60"
-     viewBox="0 0 200 60">
+<svg xmlns="http://www.w3.org/2000/svg" class="recharts-surface" viewBox="3 19 137 22">
   <style type="text/css"><![CDATA[
     .recharts-text {
     font-family: 'Roboto Mono', Consolas, 'Liberation Mono', 'Courier New', Courier, monospace;
