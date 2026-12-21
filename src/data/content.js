@@ -63,7 +63,7 @@ export const PROJECTS = [
     line: 'Find leads, reach out and track replies in one place.',
     problem: 'Small sales teams find leads by hand, copy contacts into sheets and lose track of who replied.',
     solution: 'A CRM that finds businesses through the Places API, pulls their emails and runs Gmail campaigns, with an AI assistant you can ask about the data.',
-    stack: ['FastAPI', 'React', 'LangGraph', 'Places API', 'Gmail API'],
+    stack: ['FastAPI', 'React', 'Recharts', 'LangGraph', 'Places API', 'Gmail API'],
   },
   {
     id: 'meetingai', tags: ['Privacy', 'Productivity', 'Speech'], title: 'AI Meeting Notetaker', aka: 'MeetingAI', ini: 'MN', cat: 'agents', pub: true, dur: '0:32',
@@ -72,11 +72,11 @@ export const PROJECTS = [
     line: 'Meeting minutes, written on your own laptop.',
     problem: 'Nobody wants to take the minutes, and cloud note-takers send meeting audio to someone else’s servers.',
     solution: 'A Windows app that records both sides of a call, transcribes it live and writes the minutes with three local AI models. Nothing leaves the laptop.',
-    stack: ['Python', 'Whisper', 'Ollama', 'pyannote'],
+    stack: ['Python', 'Whisper', 'Ollama', 'Qwen', 'pyannote'],
   },
   { id: 'docsanitizer', tags: ['Privacy', 'Governance'], title: 'PII Redaction Sanitizer', aka: 'DocSanitizer', ini: 'PR', cat: 'privacy', pub: false, cover: dsCover, coverAlt: 'An illustration of the masking step with made-up sample text: personal details in the input are replaced by tags such as PERSON and CREDIT_CARD in the output, with a findings table below. Not a screenshot of the real tool', line: 'Finds and masks personal data in documents before they reach public AI tools, keeping the original file format.', stack: ['Python', 'Microsoft Presidio', 'spaCy'] },
-  { id: 'reporting', tags: ['Insights', 'Efficiency', 'Governance', 'Agents'], title: 'AI Data Analyst', aka: 'AI Reporting Agents', ini: 'DA', cat: 'agents', pub: false, cover: raCover, coverAlt: 'A look-alike of the reporting chat with made-up figures: asked how each branch performed, the agent queries the database, calls the visualization agent and answers with a bar chart comparing two shops. Not a screenshot of the real tool', line: 'A team of agents that answers business questions in chat with tables and charts, behind input and output guardrails.', stack: ['Python', 'LangGraph'] },
-  { id: 'helpdesk', tags: ['Efficiency', 'Productivity', 'Agents', 'RAG'], title: 'AI HelpDesk Support', aka: 'Manual HelpDesk', ini: 'HS', cat: 'agents', pub: false, cover: hdCover, coverAlt: 'A look-alike of the guidebook assistant with a made-up manual: asked how to set a reorder point, the agent browses the stock settings chapter and answers with the formula, steps, a worked example and the section it cited. Not a screenshot of the real tool', line: 'A support assistant that answers only from the product manual and cites every section it used: 98 to 100% retrieval hit rate on a 50-question test.', stack: ['Python', 'FastAPI', 'Claude', 'Next.js', 'LangGraph', 'RAG'] },
+  { id: 'reporting', tags: ['Insights', 'Efficiency', 'Governance', 'Agents'], title: 'AI Data Analyst', aka: 'AI Reporting Agents', ini: 'DA', cat: 'agents', pub: false, cover: raCover, coverAlt: 'A look-alike of the reporting chat with made-up figures: asked how each branch performed, the agent queries the database, calls the visualization agent and answers with a bar chart comparing two shops. Not a screenshot of the real tool', line: 'A team of agents that answers business questions in chat with tables and charts, behind input and output guardrails.', stack: ['Python', 'LangGraph', 'LangSmith'] },
+  { id: 'helpdesk', tags: ['Efficiency', 'Productivity', 'Agents', 'RAG'], title: 'AI HelpDesk Support', aka: 'Manual HelpDesk', ini: 'HS', cat: 'agents', pub: false, cover: hdCover, coverAlt: 'A look-alike of the guidebook assistant with a made-up manual: asked how to set a reorder point, the agent browses the stock settings chapter and answers with the formula, steps, a worked example and the section it cited. Not a screenshot of the real tool', line: 'A support assistant that answers only from the product manual and cites every section it used: 98 to 100% retrieval hit rate on a 50-question test.', stack: ['Python', 'FastAPI', 'Claude', 'Next.js', 'LangGraph', 'RAG', 'Langfuse'] },
   {
     id: 'jev', tags: ['Governance', 'Efficiency'], title: 'Decision Models Experiment', aka: 'JevExperiment', ini: 'DM', cat: 'extra', pub: true, dur: '0:23',
     video: base + 'videos/jevexperiment-promo.mp4', repo: 'https://github.com/Bernardbyy/JevExperiment',
@@ -101,8 +101,8 @@ export const PROJECTS = [
     result: 'Inference went from 808 ms to 99 ms, false rejections fell 45% (0.226 to 0.125), false acceptances fell 26%, F1 rose from 0.790 to 0.869 and mAP from 0.220 to 0.660.',
     stack: ['Python', 'PyTorch', 'YOLOv11', 'Docker', 'Falcon'],
   },
-  { id: 'propertylead', tags: ['Automation', 'Agents', 'Human-in-the-loop'], title: 'Property Lead Agent', ini: 'PL', cat: 'agents', pub: false, cover: plCover, coverReal: true, coverPos: 'center 62%', coverAlt: 'A real chat with the agent on WhatsApp: the lead asks to meet, the agent offers visiting hours, asks for an email and confirms a Saturday 3 PM visit to the sales gallery. The developer, address, email and map link are blurred', line: 'Replies to property leads in seconds, takes their details and books a showroom visit with a human agent.', stack: ['LangGraph', 'LangSmith', 'Gemini', 'ChatGPT'] },
-  { id: 'platform', tags: ['Governance', 'Privacy', 'Efficiency', 'RAG'], title: 'Enterprise AI Platform', ini: 'AP', cat: 'privacy', pub: false, line: 'Architecture for a governed AI platform on Azure, with Entra ID sign-in, API Management metering, Key Vault secrets and full tracing.', stack: ['Azure', 'Azure OpenAI', 'API Management', 'Azure AI Search'] },
+  { id: 'propertylead', tags: ['Automation', 'Agents', 'Human-in-the-loop'], title: 'Property Lead Agent', ini: 'PL', cat: 'agents', pub: false, cover: plCover, coverReal: true, coverPos: 'center 62%', coverAlt: 'A real chat with the agent on WhatsApp: the lead asks to meet, the agent offers visiting hours, asks for an email and confirms a Saturday 3 PM visit to the sales gallery. The developer, address, email and map link are blurred', line: 'Replies to property leads in seconds, takes their details and books a showroom visit with a human agent.', stack: ['LangGraph', 'LangSmith', 'Gemini', 'ChatGPT', 'n8n'] },
+  { id: 'platform', tags: ['Governance', 'Privacy', 'Efficiency', 'RAG'], title: 'Enterprise AI Platform', ini: 'AP', cat: 'privacy', pub: false, line: 'Architecture for a governed AI platform on Azure, with Entra ID sign-in, API Management metering, Key Vault secrets and full tracing.', stack: ['Azure', 'Azure OpenAI', 'API Management', 'Azure AI Search', 'Entra ID', 'Document Intelligence', 'Key Vault', 'Azure Monitor'] },
   { id: 'floorplan', tags: ['Efficiency', 'Automation', 'Vision', 'Human-in-the-loop'], title: 'Floor-plan Editor', ini: 'FP', cat: 'vision', pub: false, line: 'Turns a CAD floor plan into labelled slot banks and tables, with auto-drafting from templates.', stack: ['Python', 'OpenCV', 'PyMuPDF', 'NumPy', 'JavaScript'] },
 ]
 
@@ -141,7 +141,8 @@ const BG = {
   python: '#E8F1FA', fastapi: '#E0F4F2', docker: '#E3F4FB', azure: '#E5F1FB', googlecloud: '#F1F3F4', cloudflare: '#FEF0E3',
   git: '#FDE8E3', nextjs: '#EDEDED', react: '#20232A', javascript: '#FFF7CC',
   pandas: '#150458', duckdb: '#FFF000', mysql: '#00546B', kafka: '#E9E7F2', presidio: '#ECE6F7',
-  pymupdf: '#FFF1E6', spacy: '#E6F6FC',
+  pymupdf: '#FFF1E6', spacy: '#E6F6FC', qwen: '#ECEEFF', recharts: '#E7F2FA',
+  'entra-id': '#E5F1FB', 'document-intelligence': '#E5F1FB', 'key-vault': '#E5F1FB', 'azure-monitor': '#E5F1FB',
   'azure-openai': '#E5F1FB', 'api-management': '#E5F1FB', 'azure-ai-search': '#E5F1FB',
   numpy: '#E6EEF3', falcon: '#FFF4E0', gmail: '#FFFFFF', googlemaps: '#FFFFFF',
 }
@@ -219,6 +220,12 @@ const MORE_TOOLS = [
   t('Azure OpenAI', 'azure-openai', 'LLM provider', ''),
   t('API Management', 'api-management', 'API gateway', ''),
   t('Azure AI Search', 'azure-ai-search', 'Search', ''),
+  t('Entra ID', 'entra-id', 'Identity', ''),
+  t('Document Intelligence', 'document-intelligence', 'Document reading', ''),
+  t('Key Vault', 'key-vault', 'Secrets', ''),
+  t('Azure Monitor', 'azure-monitor', 'Monitoring', ''),
+  t('Qwen', 'qwen', 'Local LLM', ''),
+  t('Recharts', 'recharts', 'Charts', ''),
 ]
 const SAME_LOGO = { ChatGPT: 'OpenAI' }
 const KIND = {
