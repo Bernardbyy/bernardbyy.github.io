@@ -74,7 +74,7 @@ export const PROJECTS = [
     solution: 'A Windows app that records both sides of a call, transcribes it live and writes the minutes with three local AI models. Nothing leaves the laptop.',
     stack: ['Python', 'Whisper', 'Ollama', 'pyannote'],
   },
-  { id: 'docsanitizer', tags: ['Privacy', 'Governance'], title: 'PII Redaction Sanitizer', aka: 'DocSanitizer', ini: 'PR', cat: 'privacy', pub: false, cover: dsCover, coverAlt: 'An illustration of the masking step with made-up sample text: personal details in the input are replaced by tags such as PERSON and CREDIT_CARD in the output, with a findings table below. Not a screenshot of the real tool', line: 'Finds and masks personal data in documents before they reach public AI tools, keeping the original file format.', stack: ['Python', 'Microsoft Presidio'] },
+  { id: 'docsanitizer', tags: ['Privacy', 'Governance'], title: 'PII Redaction Sanitizer', aka: 'DocSanitizer', ini: 'PR', cat: 'privacy', pub: false, cover: dsCover, coverAlt: 'An illustration of the masking step with made-up sample text: personal details in the input are replaced by tags such as PERSON and CREDIT_CARD in the output, with a findings table below. Not a screenshot of the real tool', line: 'Finds and masks personal data in documents before they reach public AI tools, keeping the original file format.', stack: ['Python', 'Microsoft Presidio', 'spaCy'] },
   { id: 'reporting', tags: ['Insights', 'Efficiency', 'Governance', 'Agents'], title: 'AI Data Analyst', aka: 'AI Reporting Agents', ini: 'DA', cat: 'agents', pub: false, cover: raCover, coverAlt: 'A look-alike of the reporting chat with made-up figures: asked how each branch performed, the agent queries the database, calls the visualization agent and answers with a bar chart comparing two shops. Not a screenshot of the real tool', line: 'A team of agents that answers business questions in chat with tables and charts, behind input and output guardrails.', stack: ['Python', 'LangGraph'] },
   { id: 'helpdesk', tags: ['Efficiency', 'Productivity', 'Agents', 'RAG'], title: 'AI HelpDesk Support', aka: 'Manual HelpDesk', ini: 'HS', cat: 'agents', pub: false, cover: hdCover, coverAlt: 'A look-alike of the guidebook assistant with a made-up manual: asked how to set a reorder point, the agent browses the stock settings chapter and answers with the formula, steps, a worked example and the section it cited. Not a screenshot of the real tool', line: 'A support assistant that answers only from the product manual and cites every section it used: 98 to 100% retrieval hit rate on a 50-question test.', stack: ['Python', 'FastAPI', 'Claude', 'Next.js', 'LangGraph', 'RAG'] },
   {
@@ -131,8 +131,8 @@ export const EDUCATION = [
 
 // Toolkit rows on the home page, in order. Each tool: name, logo file in src/assets/site/tools,
 // a short grey label, and (optional) the word to search projects with.
-const toolIcons = import.meta.glob('../assets/site/tools/*.svg', { eager: true, import: 'default' })
-const icon = (f) => toolIcons['../assets/site/tools/' + f + '.svg']
+const toolIcons = import.meta.glob('../assets/site/tools/*.{svg,png}', { eager: true, import: 'default' })
+const icon = (f) => toolIcons['../assets/site/tools/' + f + '.svg'] || toolIcons['../assets/site/tools/' + f + '.png']
 // Circle colour behind each logo: the brand colour where the logo is white, a pale tint where it is in colour.
 const BG = {
   langgraph: '#1C3C3C', langchain: '#1C3C3C', langsmith: '#2F6F6A', langfuse: '#EAF2FF', crewai: '#FFE4E1', n8n: '#FDE7EE', rag: '#EFE9FF',
@@ -141,6 +141,7 @@ const BG = {
   python: '#E8F1FA', fastapi: '#E0F4F2', docker: '#E3F4FB', azure: '#E5F1FB', googlecloud: '#F1F3F4', cloudflare: '#FEF0E3',
   git: '#FDE8E3', nextjs: '#EDEDED', react: '#20232A', javascript: '#FFF7CC',
   pandas: '#150458', duckdb: '#FFF000', mysql: '#00546B', kafka: '#E9E7F2', presidio: '#ECE6F7',
+  pymupdf: '#FFF1E6', spacy: '#E6F6FC',
   'azure-openai': '#E5F1FB', 'api-management': '#E5F1FB', 'azure-ai-search': '#E5F1FB',
   numpy: '#E6EEF3', falcon: '#FFF4E0', gmail: '#FFFFFF', googlemaps: '#FFFFFF',
 }
@@ -213,6 +214,8 @@ const MORE_TOOLS = [
   t('Places API', 'googlemaps', 'Maps data', ''),
   t('pyannote', 'pyannote', 'Speaker labels', ''),
   // Azure services: their own logos on the Enterprise AI Platform page only, not on the home toolkit rows.
+  t('PyMuPDF', 'pymupdf', 'PDF parsing', ''),
+  t('spaCy', 'spacy', 'NLP library', ''),
   t('Azure OpenAI', 'azure-openai', 'LLM provider', ''),
   t('API Management', 'api-management', 'API gateway', ''),
   t('Azure AI Search', 'azure-ai-search', 'Search', ''),
