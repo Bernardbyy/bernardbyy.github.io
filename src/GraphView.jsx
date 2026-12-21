@@ -6,7 +6,8 @@ import { PROJECTS, stackTool } from './data/content.js'
 
 const coverOf = (p) => (p ? (p.shots ? p.shots[0].src : p.img || p.cover || '') : '')
 const R = { project: 30, org: 22, side: 22, tool: 15, tag: 9 }
-const LEN = { project_tool: 92, project_org: 130, project_side: 120, project_tag: 74 }
+const LEN = { project_tool: 110, project_org: 150, project_side: 140, project_tag: 90 }
+const CHARGE = { project: 6, org: 2, side: 2, tool: 1, tag: 0.8 }
 const WIDE = new Set(['Recharts', 'spaCy'])
 
 function buildGraph(show) {
@@ -102,9 +103,9 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
         let dx = q.x - p.x; let dy = q.y - p.y; let d2 = dx * dx + dy * dy
         if (d2 < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 1 }
         const d = Math.sqrt(d2)
-        const f = (1100 * a) / d2
+        const f = (1500 * a * (CHARGE[N[i].type] + CHARGE[N[j].type])) / 2 / d2
         p.vx -= (dx / d) * f; p.vy -= (dy / d) * f; q.vx += (dx / d) * f; q.vy += (dy / d) * f
-        const min = R[N[i].type] + R[N[j].type] + 8
+        const min = R[N[i].type] + R[N[j].type] + (N[i].type === 'project' || N[j].type === 'project' ? 26 : 10)
         if (d < min) { const push = ((min - d) / d) * 0.5; p.x -= dx * push; p.y -= dy * push; q.x += dx * push; q.y += dy * push }
       }
     }
@@ -116,7 +117,7 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
     }
     for (const n of N) {
       const p = P[n.id]
-      const pull = n.type === 'project' ? 0.02 : 0.008
+      const pull = n.type === 'project' ? 0.006 : 0.002
       p.vx -= p.x * pull * a; p.vy -= p.y * pull * a
       if (p.fixed) { p.vx = 0; p.vy = 0; continue }
       p.vx *= 0.6; p.vy *= 0.6; p.x += p.vx; p.y += p.vy
@@ -125,10 +126,11 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
   }
   const fitView = (animate) => {
     const S = sim.current; const P = S.pos
+    if (svg.current) { const r = svg.current.getBoundingClientRect(); if (r.width) { S.w = r.width; S.h = r.height } const hd = wrap.current && wrap.current.querySelector('.gv-head'); if (hd) S.top = hd.offsetHeight + 16 }
     let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity
     for (const n of graph.nodes) { const p = P[n.id]; if (!p) continue; const r = R[n.type] + 24; x0 = Math.min(x0, p.x - r); y0 = Math.min(y0, p.y - r); x1 = Math.max(x1, p.x + r); y1 = Math.max(y1, p.y + r + 14) }
     if (!isFinite(x0)) return
-    const top = 120; const pad = 24
+    const top = S.top || 150; const pad = 24
     const k = Math.min(1.6, Math.min((S.w - pad * 2) / (x1 - x0), (S.h - top - pad) / (y1 - y0)))
     const to = { k, x: S.w / 2 - ((x0 + x1) / 2) * k, y: top + (S.h - top - pad) / 2 - ((y0 + y1) / 2) * k }
     if (!animate) { S.view = to; applyView(); return }
@@ -146,7 +148,7 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
     const loop = () => {
       tick(); draw()
       if (S.alpha > 0.004 || S.drag) S.raf = requestAnimationFrame(loop)
-      else S.raf = 0
+      else { S.raf = 0; if (!S.touched) fitView(true) }
     }
     S.raf = requestAnimationFrame(loop)
   }
@@ -170,7 +172,8 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
     S.pos = P
     const first = !Object.keys(old).length
     S.alpha = first ? 1 : 0.6
-    if (first) { for (let i = 0; i < 260; i++) tick(); S.alpha = 0.12 }
+    if (first) { for (let i = 0; i < 500; i++) { tick(); S.alpha = Math.max(S.alpha, 0.05) } S.alpha = 0.1 }
+    S.touched = false
     draw()
     fitView(!first)
     run()
@@ -182,10 +185,11 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
     const el = svg.current
     if (!el) return
     const S = sim.current
-    const size = () => { const r = el.getBoundingClientRect(); S.w = r.width; S.h = r.height }
+    const size = () => { const r = el.getBoundingClientRect(); S.w = r.width; S.h = r.height; const hd = wrap.current && wrap.current.querySelector('.gv-head'); S.top = hd ? hd.offsetHeight + 16 : 150 }
     size()
     const onWheel = (e) => {
       e.preventDefault()
+      S.touched = true
       const r = el.getBoundingClientRect(); const mx = e.clientX - r.left; const my = e.clientY - r.top
       const v = S.view; const k = Math.max(0.35, Math.min(3, v.k * Math.exp(-e.deltaY * 0.0015)))
       S.view = { k, x: mx - ((mx - v.x) * k) / v.k, y: my - ((my - v.y) * k) / v.k }
@@ -202,6 +206,7 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
     const S = sim.current
     const id = e.target.closest('[data-id]') ? e.target.closest('[data-id]').getAttribute('data-id') : null
     svg.current.setPointerCapture(e.pointerId)
+    S.touched = true
     S.drag = { id, sx: e.clientX, sy: e.clientY, moved: false, vx: S.view.x, vy: S.view.y }
     if (id) { const p = S.pos[id]; p.fixed = true; S.alpha = Math.max(S.alpha, 0.25); run() }
   }
@@ -295,15 +300,15 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
         <div>
           <div className="gv-title">Knowledge graph</div>
           <div className="gv-sub">How my projects, tools and employers connect. Click a project to open it, or anything else to see where it shows up.</div>
+          <div className="gv-chips" role="group" aria-label="Show in the graph">
+            {ROWS.map(([k, label]) => (
+              <button key={k} className={'gv-chip' + (show[k] ? ' on' : '')} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>{label}</button>
+            ))}
+          </div>
         </div>
         <button className="gv-close" onClick={onClose} aria-label="Back to the normal view" title="Back to the normal view">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
-      </div>
-      <div className="gv-chips" role="group" aria-label="Show in the graph">
-        {ROWS.map(([k, label]) => (
-          <button key={k} className={'gv-chip' + (show[k] ? ' on' : '')} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>{label}</button>
-        ))}
       </div>
 
       <div className={'gv-card' + (hovered ? ' show' : '')} aria-live="polite">

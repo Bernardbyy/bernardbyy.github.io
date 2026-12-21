@@ -408,7 +408,7 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 .gv-sub { margin-top: 4px; max-width: 560px; font-size: 14px; line-height: 1.45; color: #A9AAAF; }
 .gv-close { flex: 0 0 auto; width: 40px; height: 40px; border: 0; border-radius: 20px; display: flex; align-items: center; justify-content: center; background: #1F2023; color: #F3F3F1; transition: background 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .gv-close:hover { background: #2A2B30; transform: scale(1.06); }
-.gv-chips { position: absolute; left: 24px; top: 96px; display: flex; flex-wrap: wrap; gap: 8px; }
+.gv-chips { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
 .gv-chip { height: 32px; padding: 0 14px; border-radius: 16px; border: 0; background: #2A2B30; color: #F3F3F1; font-size: 14px; transition: background 0.2s ease, color 0.2s ease; }
 .gv-chip:hover { background: #34353B; }
 .gv-chip.on { background: #F3F3F1; color: #08090B; }
@@ -423,7 +423,6 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
   .gv-head { padding: 16px 16px 0; }
   .gv-title { font-size: 22px; }
   .gv-sub { font-size: 13px; }
-  .gv-chips { left: 16px; top: 108px; }
   .gv-card { left: 12px; bottom: 12px; }
   .gv-zoom { right: 12px; bottom: 12px; }
 }
