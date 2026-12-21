@@ -342,6 +342,9 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   animation: rb-spin 3.2s linear infinite; }
-.dl-rainbow:hover::before, .dl-rainbow:focus-visible::before { opacity: 0; transition: opacity 0.2s ease; }
+/* Hover: no solid fill and no grow here, so the circling outline never jumps or fades; just a soft green wash */
+.dl-rainbow, .dl-rainbow:hover, .dl-rainbow:focus-visible, .dl-rainbow:active { transform: none; }
+.dl-rainbow:hover, .dl-rainbow:focus-visible { background: rgba(29, 185, 84, 0.16); color: #FFFFFF; }
+.dl-rainbow::before { will-change: background; }
 @keyframes rb-spin { to { --rb: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .dl-rainbow::before { animation: none; } }
