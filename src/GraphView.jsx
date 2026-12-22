@@ -159,25 +159,6 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     return () => { live = false }
   }, [])
 
-  // The build-in plays once per visit. Only opacity and scale move, so the browser does no layout work during it.
-  useEffect(() => {
-    if (!V2 || !BUILD || CACHE.built || lessMotion() || !svg.current) return
-    CACHE.built = true
-    const P = sim.current.pos
-    const xs = graph.nodes.map((n) => (P[n.id] ? P[n.id].x : 0))
-    const x0 = Math.min(...xs); const span = Math.max(1, Math.max(...xs) - x0)
-    const at = (id) => ((P[id] ? P[id].x : x0) - x0) / span
-    for (const n of graph.nodes) { const el = nodeEls.current[n.id]; if (el) el.style.setProperty('--d', (at(n.id) * 0.6).toFixed(3) + 's') }
-    // pathLength only while drawing, so the dashed employer links keep their normal dashes afterwards.
-    const lines = linkEls.current.filter(Boolean)
-    graph.links.forEach((l, i) => { const el = linkEls.current[i]; if (el) { el.setAttribute('pathLength', '1'); el.style.setProperty('--d', (0.6 + Math.min(at(l.s), at(l.t)) * 0.5).toFixed(3) + 's') } })
-    const el = svg.current
-    el.classList.add('gv-build')
-    const end = () => { el.classList.remove('gv-build'); for (const x of lines) x.removeAttribute('pathLength') }
-    const t = setTimeout(end, 1550)
-    return () => { clearTimeout(t); end() }
-  }, [])
-
   const neighbours = useMemo(() => {
     const m = {}
     for (const n of graph.nodes) m[n.id] = new Set([n.id])
@@ -319,6 +300,26 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     else if (n.type === 'side') onSide()
     else onFind(n.type === 'org' ? n.full : n.name)
   }
+  // Placed after the effect that sets positions, so the sweep can read where each node sits.
+  // The build-in plays once per visit. Only opacity and scale move, so the browser does no layout work during it.
+  useEffect(() => {
+    if (!V2 || !BUILD || CACHE.built || lessMotion() || !svg.current) return
+    CACHE.built = true
+    const P = sim.current.pos
+    const xs = graph.nodes.map((n) => (P[n.id] ? P[n.id].x : 0))
+    const x0 = Math.min(...xs); const span = Math.max(1, Math.max(...xs) - x0)
+    const at = (id) => ((P[id] ? P[id].x : x0) - x0) / span
+    for (const n of graph.nodes) { const el = nodeEls.current[n.id]; if (el) el.style.setProperty('--d', (at(n.id) * 0.9).toFixed(3) + 's') }
+    // pathLength only while drawing, so the dashed employer links keep their normal dashes afterwards.
+    const lines = linkEls.current.filter(Boolean)
+    graph.links.forEach((l, i) => { const el = linkEls.current[i]; if (el) { el.setAttribute('pathLength', '1'); el.style.setProperty('--d', (0.85 + Math.max(at(l.s), at(l.t)) * 0.35).toFixed(3) + 's') } })
+    const el = svg.current
+    el.classList.add('gv-build')
+    const end = () => { el.classList.remove('gv-build'); for (const x of lines) x.removeAttribute('pathLength') }
+    const t = setTimeout(end, 1550)
+    return () => { clearTimeout(t); end() }
+  }, [])
+
   const zoomBy = (f) => {
     const S = sim.current; S.touched = true; const v = S.view; const k = Math.max(0.35, Math.min(3, v.k * f))
     const cx = S.w / 2; const cy = S.h / 2
@@ -429,6 +430,11 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
               <button key={k} className={'gv-chip' + (show[k] ? ' on' : '')} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>{label}</button>
             ))}
           </div>
+          {V2 && <div className="gv-legend" aria-label="What the lines mean">
+            {show.tools && <span><svg width="22" height="6" aria-hidden="true"><line x1="1" y1="3" x2="21" y2="3" stroke="#7FE3CC" strokeWidth="2" /></svg>Uses the tool</span>}
+            <span><svg width="22" height="6" aria-hidden="true"><line x1="1" y1="3" x2="21" y2="3" stroke="#1ED760" strokeWidth="2" strokeDasharray="4 3" /></svg>Where it was built</span>
+            {show.tags && <span><svg width="22" height="6" aria-hidden="true"><line x1="1" y1="3" x2="21" y2="3" stroke="#B48CFF" strokeWidth="2" /></svg>Tagged</span>}
+          </div>}
         </div>
         <div className="gv-switch">{toggle}</div>
       </div>

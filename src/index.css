@@ -495,8 +495,19 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 
 /* Graph build-in (preview): nodes pop in left to right, then each link draws from one end to the other. 1.5 s in all. */
 .gv-pop { transform-origin: 0 0; }
-.gv-build .gv-node .gv-pop { animation: gv-pop 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) var(--d, 0s) both; }
-.gv-build .gv-link { stroke-dasharray: 1 1; animation: gv-draw 0.4s ease-out var(--d, 0.6s) both; }
-@keyframes gv-pop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: scale(1); } }
+.gv-build .gv-node .gv-pop { animation: gv-pop 0.3s cubic-bezier(0.34, 1.4, 0.64, 1) var(--d, 0s) both; }
+.gv-build .gv-link { stroke-dasharray: 1 1; animation: gv-draw 0.3s ease-out var(--d, 0.9s) both; }
+@keyframes gv-pop { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
 @keyframes gv-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .gv-build .gv-node .gv-pop, .gv-build .gv-link { animation: none; } }
+
+/* Links take the colour of their chip: tools teal, where it was built green (dashed), tags purple. */
+.gv-v2 .gv-project_tool { stroke: rgba(127, 227, 204, 0.28); }
+.gv-v2 .gv-project_org, .gv-v2 .gv-project_side { stroke: rgba(30, 215, 96, 0.45); }
+.gv-v2 .gv-project_tag { stroke: rgba(180, 140, 255, 0.35); }
+.gv-v2.gv .gv-focus .gv-link.on.gv-project_tool { stroke: #7FE3CC; }
+.gv-v2.gv .gv-focus .gv-link.on.gv-project_org, .gv-v2.gv .gv-focus .gv-link.on.gv-project_side { stroke: #1ED760; }
+.gv-v2.gv .gv-focus .gv-link.on.gv-project_tag { stroke: #B48CFF; }
+.gv-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; color: #A9AAAF; }
+.gv-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.gv-legend svg { display: block; }
