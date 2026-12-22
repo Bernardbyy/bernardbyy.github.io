@@ -186,7 +186,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     const S = sim.current; const P = S.pos
     if (svg.current) { const el = svg.current; if (el.clientWidth) { S.w = el.clientWidth; S.h = el.clientHeight } const hd = wrap.current && wrap.current.querySelector('.gv-head'); if (hd) S.top = hd.offsetHeight + 16 }
     let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity
-    for (const n of graph.nodes) { const p = P[n.id]; if (!p) continue; const r = Math.max(R[n.type] + 24, (n.type === 'tool' || n.type === 'tag' ? 0 : labelWidth(n) / 2) + 8); x0 = Math.min(x0, p.x - r); y0 = Math.min(y0, p.y - r); x1 = Math.max(x1, p.x + r); y1 = Math.max(y1, p.y + r + 14) }
+    for (const n of graph.nodes) { const p = P[n.id]; if (!p) continue; const r = V2 ? Math.max(R[n.type] + 6, (n.type === 'tool' || n.type === 'tag' ? 0 : labelWidth(n) / 2) + 4) : Math.max(R[n.type] + 24, (n.type === 'tool' || n.type === 'tag' ? 0 : labelWidth(n) / 2) + 8); x0 = Math.min(x0, p.x - r); y0 = Math.min(y0, p.y - r); x1 = Math.max(x1, p.x + r); y1 = Math.max(y1, p.y + r + 14) }
     if (!isFinite(x0)) return null
     const top = S.top || 150; const pad = 24
     if (V2) { // fill about 80% of the space under the header, both ways
