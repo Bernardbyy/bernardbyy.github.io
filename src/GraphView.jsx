@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import ONTO from './data/ontology.json'
 import { PROJECTS, EXPERIENCE, stackTool } from './data/content.js'
-import { LAYOUTS, ANCHOR, tick as layoutTick, labelWidth } from './graphLayout.js'
+import { LAYOUTS, ANCHOR, tick as layoutTick, labelWidth, columns } from './graphLayout.js'
 
 // ?graph-v2 previews the roomier layout and the new chips (Dec 22).
 const V2 = true
@@ -69,6 +69,8 @@ function makeIcon(url, wide, done) {
 }
 // The build-in (Dec 22): nodes appear left to right, then the links draw in, 1.5 s, every time the graph opens.
 const BUILD = true // live Dec 22 (his word)
+// ?graph-cols previews a fixed columns layout (Dec 22): same shape every time, no physics.
+const COLS = V2 && typeof window !== 'undefined' && /[?&]graph-cols\b/.test(window.location.search)
 const lessMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60))
 
@@ -224,6 +226,8 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     const k = Math.min(1.6, Math.min((S.w - pad * 2) / (x1 - x0), (S.h - top - pad) / (y1 - y0)))
     return { k, x: S.w / 2 - ((x0 + x1) / 2) * k, y: top + (S.h - top - pad) / 2 - ((y0 + y1) / 2) * k }
   }
+  // Fit to where the nodes are going, so the view and the nodes arrive together (columns preview).
+  const fitViewTo = (to) => { const S = sim.current; const keep = S.pos; S.pos = to; fitView(true); S.pos = keep }
   const fitView = (animate) => {
     const S = sim.current
     const to = fitTarget(true)
@@ -257,6 +261,27 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
   // New node set: keep known nodes where they are, seed new ones near a neighbour.
   useEffect(() => {
     const S = sim.current
+    if (COLS) { // fixed columns: place every node, then glide known ones to their new spot when a chip changes
+      const fresh = !Object.keys(S.pos).length
+      const to = columns(graph.nodes, graph.links)
+      const from = {}
+      for (const id in to) from[id] = S.pos[id] ? { x: S.pos[id].x, y: S.pos[id].y } : { x: to[id].x, y: to[id].y }
+      S.pos = {}; for (const id in to) S.pos[id] = { ...from[id], vx: 0, vy: 0 }
+      if (V2) paintFocus(null)
+      S.touched = false
+      if (fresh) { for (const id in to) { S.pos[id].x = to[id].x; S.pos[id].y = to[id].y } draw(); fitView(false); requestAnimationFrame(() => { if (!S.touched) fitView(false) }); return }
+      draw()
+      const t0 = performance.now(); let raf = 0
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / 450); const e = 1 - Math.pow(1 - k, 3)
+        for (const id in to) { S.pos[id].x = from[id].x + (to[id].x - from[id].x) * e; S.pos[id].y = from[id].y + (to[id].y - from[id].y) * e }
+        draw()
+        if (k < 1) raf = requestAnimationFrame(step)
+      }
+      raf = requestAnimationFrame(step)
+      fitViewTo(to)
+      return () => cancelAnimationFrame(raf)
+    }
     const fresh = !Object.keys(S.pos).length
     const old = V2 && fresh ? CACHE.pos : S.pos
     const P = seedPositions(graph, old)
@@ -310,12 +335,13 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     svg.current.setPointerCapture(e.pointerId)
     S.touched = true
     S.drag = { id, sx: e.clientX, sy: e.clientY, moved: false, vx: S.view.x, vy: S.view.y, z: local(e).z }
-    if (id) { const p = S.pos[id]; p.fixed = true; S.alpha = Math.max(S.alpha, 0.25); run() }
+    if (id && !COLS) { const p = S.pos[id]; p.fixed = true; S.alpha = Math.max(S.alpha, 0.25); run() }
   }
   const move = (e) => {
     const S = sim.current; const d = S.drag
     if (!d) return
     if (Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) > 4) d.moved = true
+    if (d.id && COLS) return
     if (d.id) { const w = toWorld(e); const p = S.pos[d.id]; p.x = w.x; p.y = w.y; S.alpha = Math.max(S.alpha, 0.2) }
     else { S.view = { ...S.view, x: d.vx + (e.clientX - d.sx) / d.z, y: d.vy + (e.clientY - d.sy) / d.z }; applyView() }
   }
@@ -323,7 +349,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     const S = sim.current; const d = S.drag
     S.drag = null
     if (!d) return
-    if (d.id) S.pos[d.id].fixed = false
+    if (d.id && S.pos[d.id]) S.pos[d.id].fixed = false
     if (d.id && !d.moved) choose(graph.nodes.find((n) => n.id === d.id))
   }
   const choose = (n) => {

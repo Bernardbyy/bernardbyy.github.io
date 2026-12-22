@@ -107,3 +107,38 @@ export function overlaps(N, P, cfg) {
   }
   return n
 }
+
+// Columns layout (preview, Dec 22): the same shape on every load. Where it was built on the left, projects in the
+// middle (two staggered rows so their names never touch), tags next, tools on the right ordered by the projects they serve.
+const ORG_ORDER = ['org:egsb', 'org:gentech', 'org:innov8tif', 'side']
+export function columns(N, links) {
+  const P = {}
+  const byId = Object.fromEntries(N.map((n) => [n.id, n]))
+  const home = {}
+  for (const l of links) if (l.kind === 'project_org' || l.kind === 'project_side') home[l.s] = l.t
+  const projects = N.filter((n) => n.type === 'project')
+  const rank = (id) => { const i = ORG_ORDER.indexOf(home[id]); return i < 0 ? ORG_ORDER.length : i }
+  projects.sort((a, b) => rank(a.id) - rank(b.id) || projects.indexOf(a) - projects.indexOf(b))
+  const DY = 56; const rows = projects.length; const H = (rows - 1) * DY
+  projects.forEach((n, i) => { P[n.id] = { x: i % 2 ? 450 : 230, y: i * DY, vx: 0, vy: 0 } })
+  const bary = (id, kind) => { const ys = links.filter((l) => l.t === id && P[l.s]).map((l) => P[l.s].y); return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : H / 2 }
+  // Where it was built: beside its own projects, kept apart from each other.
+  const orgs = N.filter((n) => n.type === 'org' || n.type === 'side').map((n) => ({ n, y: bary(n.id) })).sort((a, b) => a.y - b.y)
+  for (let i = 1; i < orgs.length; i++) orgs[i].y = Math.max(orgs[i].y, orgs[i - 1].y + 90)
+  const shift = orgs.length ? Math.max(0, orgs[orgs.length - 1].y - H) / 2 : 0
+  for (const o of orgs) P[o.n.id] = { x: 0, y: o.y - shift, vx: 0, vy: 0 }
+  // Tags, then tools: ordered top to bottom by the projects they link to, so most lines run across, not up and down.
+  const tags = N.filter((n) => n.type === 'tag').map((n) => ({ n, y: bary(n.id) })).sort((a, b) => a.y - b.y)
+  const tagX = 640
+  tags.forEach((t, i) => { P[t.n.id] = { x: tagX, y: tags.length > 1 ? (i * H) / (tags.length - 1) : H / 2, vx: 0, vy: 0 } })
+  const tools = N.filter((n) => n.type === 'tool').map((n) => ({ n, y: bary(n.id) })).sort((a, b) => a.y - b.y)
+  const per = Math.max(1, Math.ceil(tools.length / rows))
+  const x0 = tags.length ? 780 : 640
+  tools.forEach((t, i) => {
+    const r = Math.floor(i / per); const c = i % per
+    const inRow = Math.min(per, tools.length - r * per)
+    P[t.n.id] = { x: x0 + c * 62 + (r % 2 ? 31 : 0) * (inRow > 1 ? 1 : 0), y: r * DY, vx: 0, vy: 0 }
+  })
+  for (const id in P) if (!byId[id]) delete P[id]
+  return P
+}
