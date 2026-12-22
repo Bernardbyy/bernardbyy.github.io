@@ -67,7 +67,7 @@ function makeIcon(url, wide, done) {
   im.onerror = () => done && done()
   im.src = url
 }
-// ?graph-build previews the build-in (Dec 22): nodes appear left to right, then the links draw in, 1.5 s, first open only.
+// The build-in (Dec 22): nodes appear left to right, then the links draw in, 1.5 s, every time the graph opens.
 const BUILD = true // live Dec 22 (his word)
 const lessMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60))
@@ -333,10 +333,9 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     else onFind(n.type === 'org' ? n.full : n.name)
   }
   // Placed after the effect that sets positions, so the sweep can read where each node sits.
-  // The build-in plays once per visit. Only opacity and scale move, so the browser does no layout work during it.
+  // The build-in plays each time the graph opens. Only opacity and scale move, so the browser does no layout work during it.
   useEffect(() => {
-    if (!V2 || !BUILD || CACHE.built || lessMotion() || !svg.current) return
-    CACHE.built = true
+    if (!V2 || !BUILD || lessMotion() || !svg.current) return // plays every time the graph opens (his call, Dec 22)
     const P = sim.current.pos
     const xs = graph.nodes.map((n) => (P[n.id] ? P[n.id].x : 0))
     const x0 = Math.min(...xs); const span = Math.max(1, Math.max(...xs) - x0)
