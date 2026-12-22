@@ -69,10 +69,10 @@ function makeIcon(url, wide, done) {
 }
 // The build-in (Dec 22): nodes appear left to right, then the links draw in, 1.5 s, every time the graph opens.
 const BUILD = true // live Dec 22 (his word)
-// Organize (his idea, Dec 22; preview behind ?graph-organize): the original graph shows first, and the Organize button
+// Graph | Column (his idea, Dec 22; live): the original graph shows first, and the Organize button
 // glides it into fixed columns; pressing it again glides every node back to where it was. In columns, nodes can still
 // be dragged, with neighbours leaning after them, and spring back to their exact spot when let go.
-const ORGANIZE = V2 && typeof window !== 'undefined' && /[?&]graph-organize\b/.test(window.location.search)
+const ORGANIZE = V2 // live Dec 22 (his word)
 const SPRING = { k: 0.055, damp: 0.8, lean: 0.16 } // return speed, how much it wobbles, how far neighbours follow
 const lessMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60))
