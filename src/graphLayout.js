@@ -29,14 +29,17 @@ export const ANCHOR = { 'org:egsb': [-1, 0.05], side: [1, -0.05], 'org:gentech':
 const PER_CHAR = { project: 8.1, org: 7.5, side: 7.5, tool: 6.3, tag: 6.3 }
 export const labelWidth = (n) => (n.name || '').length * PER_CHAR[n.type]
 
-// The space a node and the label under it take up.
-function box(n, p, cfg) {
-  const r = cfg.R[n.type]
-  // Tool and tag names only show on hover or zoom, so those take just their circle.
-  const named = n.type === 'project' || n.type === 'org' || n.type === 'side'
-  const hw = Math.max(r, named ? labelWidth(n) / 2 : 0) + 6
-  return { l: p.x - hw, r: p.x + hw, t: p.y - r - 6, b: p.y + r + (named ? 22 : 6) }
+// The space a node and the label under it take up: half its width, and how far it reaches up and down.
+// Tool and tag names only show on hover or zoom, so those take just their circle.
+function size(n, cfg) {
+  if (n._hw === undefined) {
+    const r = cfg.R[n.type]
+    const named = n.type === 'project' || n.type === 'org' || n.type === 'side'
+    n._hw = Math.max(r, named ? labelWidth(n) / 2 : 0) + 6; n._up = r + 6; n._dn = r + (named ? 22 : 6)
+  }
+  return n
 }
+function box(n, p, cfg) { size(n, cfg); return { l: p.x - n._hw, r: p.x + n._hw, t: p.y - n._up, b: p.y + n._dn } }
 
 export function shape(S) {
   if (S.ax) return
@@ -60,8 +63,9 @@ export function tick(N, links, P, S, cfg) {
       const pi = N[i].type === 'project'; const pj = N[j].type === 'project'
       if (cfg.boxes) {
         // Push apart any two nodes whose circle-and-label boxes overlap, along the shorter way out.
-        const A = box(N[i], p, cfg); const B = box(N[j], q, cfg)
-        const ox = Math.min(A.r, B.r) - Math.max(A.l, B.l); const oy = Math.min(A.b, B.b) - Math.max(A.t, B.t)
+        const A = size(N[i], cfg); const B = size(N[j], cfg)
+        const ox = Math.min(p.x + A._hw, q.x + B._hw) - Math.max(p.x - A._hw, q.x - B._hw)
+        const oy = Math.min(p.y + A._dn, q.y + B._dn) - Math.max(p.y - A._up, q.y - B._up)
         if (ox > 0 && oy > 0) {
           if (ox < oy) { const s = dx >= 0 ? 1 : -1; const m = ox * 0.5; if (!p.fixed) p.x -= s * m; if (!q.fixed) q.x += s * m }
           else { const s = dy >= 0 ? 1 : -1; const m = oy * 0.5; if (!p.fixed) p.y -= s * m; if (!q.fixed) q.y += s * m }

@@ -2,7 +2,7 @@
 // where they were built and their tags. Built from the public ontology only.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import ONTO from './data/ontology.json'
-import { PROJECTS, stackTool } from './data/content.js'
+import { PROJECTS, EXPERIENCE, stackTool } from './data/content.js'
 import { LAYOUTS, ANCHOR, tick as layoutTick, labelWidth } from './graphLayout.js'
 
 // ?graph-v2 previews the roomier layout and the new chips (Dec 22).
@@ -34,7 +34,8 @@ function buildGraph(show) {
       add(l.to, { type: 'tool', name: E[l.to].name, img: t.icon, bg: t.bg, ini: t.ini, sub: t.kind || E[l.to].kind || 'Tool' })
       to = l.to; kind = 'project_tool'
     } else if (l.rel === 'built_at' && show.orgs && E[l.to]) {
-      add(l.to, { type: 'org', name: E[l.to].aka ? E[l.to].aka[0] : E[l.to].name, full: E[l.to].name, sub: 'Employer' })
+      const job = EXPERIENCE.find((x) => x.org === E[l.to].name)
+      add(l.to, { type: 'org', name: E[l.to].aka ? E[l.to].aka[0] : E[l.to].name, full: E[l.to].name, sub: 'Employer', logo: job && job.logo, logoBg: job && job.bg, logoSize: job ? parseFloat(job.size) / 100 : 0.8 })
       to = l.to; kind = 'project_org'
     } else if (l.rel === 'built_as' && l.to === 'side' && show.orgs) {
       add('side', { type: 'side', name: 'Side projects', sub: 'Built on my own time' })
@@ -46,6 +47,71 @@ function buildGraph(show) {
     if (to) { links.push({ s: l.from, t: to, kind }); from.deg++; nodes.get(to).deg++ }
   }
   return { nodes: [...nodes.values()], links }
+}
+
+// Kept between visits to the graph, so coming back is instant (v2).
+const CACHE = { pos: {}, thumbs: {}, ready: false }
+const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60))
+
+// New node set: keep known nodes where they are, seed new ones near their workplace or neighbours.
+function seedPositions(graph, old) {
+  const P = {}
+  const projects = graph.nodes.filter((n) => n.type === 'project')
+  const home = (n) => { const l = ONTO.links.find((x) => x.from === n.id && (x.rel === 'built_at' || x.rel === 'built_as')); return l && ANCHOR[l.to] }
+  projects.forEach((n, i) => {
+    const an = home(n) || [0, 0]
+    const ang = (i / projects.length) * Math.PI * 2
+    P[n.id] = old[n.id] || { x: an[0] * SPREAD * 1.4 + Math.cos(ang) * 90, y: an[1] * SPREAD + Math.sin(ang) * 90, vx: 0, vy: 0 }
+  })
+  for (const n of graph.nodes) if (ANCHOR[n.id] && !P[n.id]) P[n.id] = old[n.id] || { x: ANCHOR[n.id][0] * SPREAD * 1.4, y: ANCHOR[n.id][1] * SPREAD, vx: 0, vy: 0 }
+  for (const n of graph.nodes) {
+    if (P[n.id]) continue
+    if (old[n.id]) { P[n.id] = old[n.id]; continue }
+    const ls = graph.links.filter((x) => x.t === n.id && P[x.s])
+    const b = ls.length ? { x: ls.reduce((t, x) => t + P[x.s].x, 0) / ls.length, y: ls.reduce((t, x) => t + P[x.s].y, 0) / ls.length } : { x: 0, y: 0 }
+    P[n.id] = { x: b.x + (Math.random() - 0.5) * 80, y: b.y + (Math.random() - 0.5) * 80, vx: 0, vy: 0 }
+  }
+  return P
+}
+
+// Lay the default graph out and shrink the project covers while the visitor reads the home page,
+// a few steps at a time, so opening the graph later costs nothing.
+let warming = false
+export function warmGraph() {
+  if (!V2 || warming) return
+  warming = true
+  const graph = buildGraph({ tools: true, orgs: true, tags: false })
+  const main = document.querySelector('main.page')
+  const S = { alpha: 1, w: main ? main.clientWidth : 1100, h: main ? main.clientHeight : 680, top: 190 }
+  const P = seedPositions(graph, {})
+  let i = 0
+  const chunk = (d) => {
+    const until = performance.now() + Math.min(8, d && d.timeRemaining ? d.timeRemaining() : 8)
+    while (i < 500 && performance.now() < until) { layoutTick(graph.nodes, graph.links, P, S, CFG); S.alpha = Math.max(S.alpha, 0.05); i++ }
+    if (i < 500) { idle(chunk); return }
+    for (const k in P) { P[k].vx = 0; P[k].vy = 0 }
+    CACHE.pos = P; CACHE.ready = true
+    thumbsNext(0)
+  }
+  const thumbsNext = (k) => {
+    const list = PROJECTS.filter((p) => coverOf(p) && !CACHE.thumbs[p.id])
+    if (k >= list.length) return
+    idle(() => makeThumb(list[k], () => thumbsNext(k + 1)))
+  }
+  idle(chunk)
+}
+function makeThumb(p, done) {
+  const im = new Image()
+  im.decoding = 'async'
+  im.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 128
+    const s = Math.min(im.naturalWidth, im.naturalHeight)
+    c.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 128, 128)
+    try { CACHE.thumbs[p.id] = c.toDataURL('image/jpeg', 0.85) } catch { /* leave the full picture */ }
+    done && done()
+  }
+  im.onerror = () => done && done()
+  im.src = coverOf(p)
 }
 
 const ROWS = V2 ? [['tools', 'Tools'], ['orgs', 'Organization'], ['tags', 'Tags']] : [['tools', 'Tools'], ['orgs', 'Where I built them'], ['tags', 'Tags']]
@@ -60,7 +126,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
   const [focus, setFocus] = useState(null)
   const hot = useRef(null)
   const cardEl = useRef(null)
-  const [thumbs, setThumbs] = useState({})
+  const [thumbs, setThumbs] = useState(() => CACHE.thumbs)
   const [h, setH] = useState(560)
   const wrap = useRef(null)
   const svg = useRef(null)
@@ -80,22 +146,13 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     return () => ro.disconnect()
   }, [])
 
-  // v2: shrink each project cover to a small square once, so the graph never redraws full-size screenshots.
+  // v2: covers not shrunk yet are done one at a time when the browser is idle.
   useEffect(() => {
     if (!V2) return
     let live = true
-    for (const p of PROJECTS) {
-      const src = coverOf(p); if (!src) continue
-      const im = new Image()
-      im.onload = () => {
-        const c = document.createElement('canvas'); c.width = c.height = 128
-        const s = Math.min(im.naturalWidth, im.naturalHeight)
-        c.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 128, 128)
-        let url = ''; try { url = c.toDataURL('image/jpeg', 0.85) } catch { return }
-        if (live) setThumbs((t) => ({ ...t, [p.id]: url }))
-      }
-      im.src = src
-    }
+    const list = PROJECTS.filter((p) => coverOf(p) && !CACHE.thumbs[p.id])
+    const next = (k) => { if (!live || k >= list.length) return; idle(() => makeThumb(list[k], () => { if (live) { setThumbs({ ...CACHE.thumbs }); next(k + 1) } })) }
+    next(0)
     return () => { live = false }
   }, [])
 
@@ -168,34 +225,24 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
   // New node set: keep known nodes where they are, seed new ones near a neighbour.
   useEffect(() => {
     const S = sim.current
-    const old = S.pos; const P = {}
-    const projects = graph.nodes.filter((n) => n.type === 'project')
-    const home = (n) => { const l = ONTO.links.find((x) => x.from === n.id && (x.rel === 'built_at' || x.rel === 'built_as')); return l && ANCHOR[l.to] }
-    projects.forEach((n, i) => {
-      const an = home(n) || [0, 0]
-      const ang = (i / projects.length) * Math.PI * 2
-      P[n.id] = old[n.id] || { x: an[0] * SPREAD * 1.4 + Math.cos(ang) * 90, y: an[1] * SPREAD + Math.sin(ang) * 90, vx: 0, vy: 0 }
-    })
-    for (const n of graph.nodes) if (ANCHOR[n.id] && !P[n.id]) P[n.id] = old[n.id] || { x: ANCHOR[n.id][0] * SPREAD * 1.4, y: ANCHOR[n.id][1] * SPREAD, vx: 0, vy: 0 }
-    for (const n of graph.nodes) {
-      if (P[n.id]) continue
-      if (old[n.id]) { P[n.id] = old[n.id]; continue }
-      const ls = graph.links.filter((x) => x.t === n.id && P[x.s])
-      const b = ls.length ? { x: ls.reduce((t, x) => t + P[x.s].x, 0) / ls.length, y: ls.reduce((t, x) => t + P[x.s].y, 0) / ls.length } : { x: 0, y: 0 }
-      P[n.id] = { x: b.x + (Math.random() - 0.5) * 80, y: b.y + (Math.random() - 0.5) * 80, vx: 0, vy: 0 }
-    }
+    const fresh = !Object.keys(S.pos).length
+    const old = V2 && fresh ? CACHE.pos : S.pos
+    const P = seedPositions(graph, old)
     S.pos = P
     if (V2) paintFocus(null)
     const first = !Object.keys(old).length
+    const cached = V2 && fresh && CACHE.ready && graph.nodes.every((n) => CACHE.pos[n.id])
     if (svg.current && svg.current.clientWidth) { S.w = svg.current.clientWidth; S.h = svg.current.clientHeight; const hd = wrap.current.querySelector('.gv-head'); if (hd) S.top = hd.offsetHeight + 16 }
-    if (first) S.ax = 0
+    if (first || (V2 && fresh)) S.ax = 0
     S.alpha = first ? 1 : 0.6
-    if (first) { for (let i = 0; i < 500; i++) { tick(); S.alpha = Math.max(S.alpha, 0.05) } S.alpha = 0.1 }
+    if (cached) S.alpha = 0.03 // laid out already while the home page was open
+    else if (first && !V2) { for (let i = 0; i < 500; i++) { tick(); S.alpha = Math.max(S.alpha, 0.05) } S.alpha = 0.1 }
+    // v2 with nothing prepared: no blocking warm-up; the graph settles on screen while the view follows it.
     S.touched = false
     draw()
-    fitView(!first)
+    fitView(V2 ? !fresh : !first)
     run()
-    return () => { cancelAnimationFrame(S.raf); S.raf = 0 }
+    return () => { cancelAnimationFrame(S.raf); S.raf = 0; if (V2) { CACHE.pos = { ...CACHE.pos, ...S.pos }; CACHE.ready = true } }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph])
 
@@ -322,7 +369,11 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
                       ? (() => { const s = r * (WIDE.has(n.name) ? 1.5 : 1.0); return <image href={n.img} x={-s / 2} y={-s / 2} width={s} height={s} preserveAspectRatio="xMidYMid meet" /> })()
                       : <text className="gv-ini small" dy="0.35em">{n.ini}</text>}
                   </>}
-                  {(n.type === 'org' || n.type === 'side') && <>
+                  {V2 && n.type === 'org' && n.logo ? <>
+                    <circle r={r} fill={n.logoBg || '#FFFFFF'} />
+                    {(() => { const s = r * 2 * Math.min(0.86, n.logoSize * 0.82); return <image href={n.logo} x={-s / 2} y={-s / 2} width={s} height={s} preserveAspectRatio="xMidYMid meet" /> })()}
+                    <circle r={r} className="gv-org-ring" />
+                  </> : (n.type === 'org' || n.type === 'side') && <>
                     <circle r={r} className="gv-org-bg" />
                     <path className="gv-org-ico" transform="translate(-9 -9) scale(0.75)" d={n.type === 'side'
                       ? 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z'
