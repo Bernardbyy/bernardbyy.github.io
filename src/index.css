@@ -101,6 +101,11 @@ main.page { view-transition-name: page; }
 .vt-fwd::view-transition-old(page) { animation: vt-out 0.34s ease-out both; }
 .vt-back::view-transition-old(page) { z-index: 1; transform-origin: var(--vt-x, 50%) var(--vt-y, 30%); animation: vt-shrink 0.46s cubic-bezier(0.32, 0.72, 0, 1) both; }
 .vt-back::view-transition-new(page) { animation: vt-in 0.46s ease-out both; }
+.vt-fade::view-transition-group(page) { animation-duration: 0.18s; }
+.vt-fade::view-transition-old(page) { animation: vt-fade-out 0.18s ease-out both; }
+.vt-fade::view-transition-new(page) { animation: vt-fade-in 0.18s ease-out both; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
 @keyframes vt-grow { from { transform: scale(0.4); opacity: 0; } 35% { opacity: 1; } 72% { transform: scale(1.012); } to { transform: scale(1); opacity: 1; } }
 @keyframes vt-out { to { transform: scale(0.98); opacity: 0; } }
 @keyframes vt-shrink { 65% { opacity: 1; } to { transform: scale(0.35); opacity: 0; } }

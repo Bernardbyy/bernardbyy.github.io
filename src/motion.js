@@ -181,8 +181,8 @@ export function pageTransition(update, from, dir) {
     root.style.setProperty('--vt-y', y / z + 'px')
   }
   place(from.rect || null)
-  root.classList.remove('vt-fwd', 'vt-back')
-  root.classList.add(dir === 'back' ? 'vt-back' : 'vt-fwd')
+  root.classList.remove('vt-fwd', 'vt-back', 'vt-fade')
+  root.classList.add(dir === 'fade' ? 'vt-fade' : dir === 'back' ? 'vt-back' : 'vt-fwd')
   let t
   try {
     t = document.startViewTransition(() => {
@@ -190,11 +190,11 @@ export function pageTransition(update, from, dir) {
       if (from.key) { const el = findByKey(from.key); place(el ? el.getBoundingClientRect() : null) }
     })
   } catch {
-    root.classList.remove('vt-fwd', 'vt-back')
+    root.classList.remove('vt-fwd', 'vt-back', 'vt-fade')
     update()
     return
   }
-  t.finished.catch(() => {}).finally(() => root.classList.remove('vt-fwd', 'vt-back'))
+  t.finished.catch(() => {}).finally(() => root.classList.remove('vt-fwd', 'vt-back', 'vt-fade'))
 }
 
 // Elastic edges: pulling past the top or bottom of the page (or the ends of a row) stretches

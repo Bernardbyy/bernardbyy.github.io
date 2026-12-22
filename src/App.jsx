@@ -468,6 +468,8 @@ export default function App() {
     return () => clearTimeout(t)
   }, [])
 
+  // The grid/graph switch swaps the middle panel in place: a quick crossfade, nothing grows out of the switch (his call, Dec 22).
+  const isSwap = (a, b) => (a.view === 'graph') !== (b.view === 'graph') && a.view !== 'detail' && b.view !== 'detail'
   // Keep the browser's back and forward buttons in step with the site's own.
   useEffect(() => {
     window.history.replaceState({ ...nav, i: 0 }, '', toHash(nav))
@@ -477,6 +479,7 @@ export default function App() {
       const back = (st.i || 0) < (cur.i || 0)
       restoreTop.current = typeof st.s === 'number' ? st.s : 0
       const update = () => { setNav((n) => ({ ...n, ...st })); setPlaying(false) }
+      if (isSwap(st, cur)) { pageTransition(update, {}, 'fade'); return }
       const key = back ? cur.o : st.o
       if (!key) { update(); return }
       if (back) pageTransition(update, { key }, 'back')
@@ -507,7 +510,8 @@ export default function App() {
     next.o = from ? keyOf(from.el) : ''
     window.history.pushState(next, '', toHash(next))
     setMaxI(next.i)
-    pageTransition(() => setNav(next), from ? { rect: from.rect } : null, 'fwd')
+    if (isSwap(next, nav)) pageTransition(() => setNav(next), {}, 'fade')
+    else pageTransition(() => setNav(next), from ? { rect: from.rect } : null, 'fwd')
   }
   const open = (id, play) => {
     if (nav.view === 'detail' && id === nav.cur) {
