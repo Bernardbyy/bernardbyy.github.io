@@ -430,11 +430,6 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
               <button key={k} className={'gv-chip' + (show[k] ? ' on' : '')} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>{label}</button>
             ))}
           </div>
-          {V2 && <div className="gv-legend" aria-label="What the lines mean">
-            {show.tools && <span><svg width="22" height="6" aria-hidden="true"><line x1="1" y1="3" x2="21" y2="3" stroke="#7FE3CC" strokeWidth="2" /></svg>Uses the tool</span>}
-            <span><svg width="22" height="6" aria-hidden="true"><line x1="1" y1="3" x2="21" y2="3" stroke="#1ED760" strokeWidth="2" strokeDasharray="4 3" /></svg>Where it was built</span>
-            {show.tags && <span><svg width="22" height="6" aria-hidden="true"><line x1="1" y1="3" x2="21" y2="3" stroke="#B48CFF" strokeWidth="2" /></svg>Tagged</span>}
-          </div>}
         </div>
         <div className="gv-switch">{toggle}</div>
       </div>

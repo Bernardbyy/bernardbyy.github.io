@@ -463,13 +463,13 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 .gv-chip2.on { color: #F3F3F1; background: rgba(31, 32, 35, 0.95); }
 .gv-chip2.on .gv-chip2-dot { color: #08090B; }
 .gv-chip2.on .gv-chip2-dot svg { opacity: 1; transform: none; }
-.gv-c-tool.on { border-color: rgba(127, 227, 204, 0.55); } .gv-c-tool.on .gv-chip2-dot { background: #7FE3CC; border-color: #7FE3CC; }
+.gv-c-tool.on { border-color: rgba(180, 140, 255, 0.6); } .gv-c-tool.on .gv-chip2-dot { background: #B48CFF; border-color: #B48CFF; }
 .gv-c-org.on { border-color: rgba(30, 215, 96, 0.6); } .gv-c-org.on .gv-chip2-dot { background: #1ED760; border-color: #1ED760; }
-.gv-c-tag.on { border-color: rgba(180, 140, 255, 0.6); } .gv-c-tag.on .gv-chip2-dot { background: #B48CFF; border-color: #B48CFF; }
-.gv-c-tool.on .gv-chip2-n { background: rgba(127, 227, 204, 0.16); color: #BFF3E6; }
+.gv-c-tag.on { border-color: rgba(90, 176, 255, 0.6); } .gv-c-tag.on .gv-chip2-dot { background: #5AB0FF; border-color: #5AB0FF; }
+.gv-c-tool.on .gv-chip2-n { background: rgba(180, 140, 255, 0.18); color: #E5D8FF; }
 .gv-c-org.on .gv-chip2-n { background: rgba(30, 215, 96, 0.16); color: #B6F5CB; }
-.gv-c-tag.on .gv-chip2-n { background: rgba(180, 140, 255, 0.18); color: #E5D8FF; }
-.gv-v2 .gv-tag-dot { fill: #B48CFF; }
+.gv-c-tag.on .gv-chip2-n { background: rgba(90, 176, 255, 0.18); color: #CFE6FF; }
+.gv-v2 .gv-tag-dot { fill: #5AB0FF; }
 .gv-v2 .gv-l-project { font-size: 14px; }
 .gv-v2 .gv-l-org, .gv-v2 .gv-l-side { font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .gv-chip2, .gv-chip2-dot svg { transition: none; } }
@@ -501,13 +501,10 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 @keyframes gv-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .gv-build .gv-node .gv-pop, .gv-build .gv-link { animation: none; } }
 
-/* Links take the colour of their chip: tools teal, where it was built green (dashed), tags purple. */
-.gv-v2 .gv-project_tool { stroke: rgba(127, 227, 204, 0.28); }
+/* Links take the colour of their chip: tools purple, where it was built green (dashed), tags blue (his picks, Dec 22). */
+.gv-v2 .gv-project_tool { stroke: rgba(180, 140, 255, 0.32); }
 .gv-v2 .gv-project_org, .gv-v2 .gv-project_side { stroke: rgba(30, 215, 96, 0.45); }
-.gv-v2 .gv-project_tag { stroke: rgba(180, 140, 255, 0.35); }
-.gv-v2.gv .gv-focus .gv-link.on.gv-project_tool { stroke: #7FE3CC; }
+.gv-v2 .gv-project_tag { stroke: rgba(90, 176, 255, 0.35); }
+.gv-v2.gv .gv-focus .gv-link.on.gv-project_tool { stroke: #B48CFF; }
 .gv-v2.gv .gv-focus .gv-link.on.gv-project_org, .gv-v2.gv .gv-focus .gv-link.on.gv-project_side { stroke: #1ED760; }
-.gv-v2.gv .gv-focus .gv-link.on.gv-project_tag { stroke: #B48CFF; }
-.gv-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; color: #A9AAAF; }
-.gv-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.gv-legend svg { display: block; }
+.gv-v2.gv .gv-focus .gv-link.on.gv-project_tag { stroke: #5AB0FF; }
