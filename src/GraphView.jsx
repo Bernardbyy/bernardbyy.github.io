@@ -240,7 +240,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     if (!animate) { S.view = to; applyView(); return }
     const from = { ...S.view }; const t0 = performance.now()
     const step = (now) => {
-      const t = Math.min(1, (now - t0) / 420); const e = 1 - Math.pow(1 - t, 3)
+      const t = Math.max(0, Math.min(1, (performance.now() - t0) / 420)); const e = 1 - Math.pow(1 - t, 3)
       S.view = { k: from.k + (to.k - from.k) * e, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e }
       applyView(); if (t < 1) requestAnimationFrame(step)
     }
@@ -282,7 +282,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     fitViewTo(to)
     const t0 = performance.now()
     const step = (now) => {
-      const k = Math.min(1, (now - t0) / ms); const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
+      const k = Math.max(0, Math.min(1, (performance.now() - t0) / ms)); const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
       for (const id in to) { S.pos[id].x = from[id].x + (to[id].x - from[id].x) * e; S.pos[id].y = from[id].y + (to[id].y - from[id].y) * e }
       draw()
       if (k < 1) S.glide = requestAnimationFrame(step)
