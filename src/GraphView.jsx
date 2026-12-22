@@ -544,33 +544,35 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
       </svg>
 
       <div className="gv-head">
-        <div>
-          <div className="gv-title">Bernard's Portfolio Knowledge Graph</div>
-          <div className="gv-sub">How my projects, tools and employers connect. Click a project to open it, or anything else to see where it shows up.</div>
-          <div className="gv-chips" role="group" aria-label="Show in the graph">
-            {ROWS.map(([k, label]) => V2 ? (
-              <button key={k} className={'gv-chip2 gv-c-' + CHIP_TYPE[k] + (show[k] ? ' on' : '')} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>
-                <span className="gv-chip2-dot" aria-hidden="true">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-                </span>
-                {label}
-                <span className="gv-chip2-n">{TOTALS[k]}</span>
-              </button>
-            ) : (
-              <button key={k} className={'gv-chip' + (show[k] ? ' on' : '')} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>{label}</button>
-            ))}
-            {ORGANIZE && (
-              <button className={'gv-organize' + (organized ? ' on' : '')} aria-pressed={organized} onClick={toggleOrganize}
-                title={organized ? 'Back to the free graph' : 'Line the graph up in columns'}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="3" y="4" width="4.5" height="16" rx="1.2" /><rect x="9.75" y="4" width="4.5" height="16" rx="1.2" /><rect x="16.5" y="4" width="4.5" height="16" rx="1.2" />
-                </svg>
-                Organize
-              </button>
-            )}
+        <div className="gv-head-top">
+          <div>
+            <div className="gv-title">Bernard's Portfolio Knowledge Graph</div>
+            <div className="gv-sub">How my projects, tools and employers connect. Click a project to open it, or anything else to see where it shows up.</div>
           </div>
+          <div className="gv-switch">{toggle}</div>
         </div>
-        <div className="gv-switch">{toggle}</div>
+        <div className="gv-chiprow">
+            <div className="gv-chips" role="group" aria-label="Show in the graph">
+              {ROWS.map(([k, label]) => V2 ? (
+                <button key={k} className={'gv-chip2 gv-c-' + CHIP_TYPE[k] + (show[k] ? ' on' : '')} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>
+                  <span className="gv-chip2-dot" aria-hidden="true">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                  </span>
+                  {label}
+                  <span className="gv-chip2-n">{TOTALS[k]}</span>
+                </button>
+              ) : (
+                <button key={k} className={'gv-chip' + (show[k] ? ' on' : '')} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>{label}</button>
+              ))}
+            </div>
+          {ORGANIZE && (
+            <div className={'gv-seg' + (organized ? ' right' : '')} role="group" aria-label="Graph layout">
+              <span className="gv-seg-thumb" aria-hidden="true" />
+              <button aria-pressed={!organized} onClick={() => { if (organized) toggleOrganize() }}>Graph</button>
+              <button aria-pressed={organized} onClick={() => { if (!organized) toggleOrganize() }}>Column</button>
+            </div>
+          )}
+        </div>
       </div>
 
       {V2 ? (
