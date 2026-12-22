@@ -52,7 +52,7 @@ function buildGraph(show) {
 // Kept between visits to the graph, so coming back is instant (v2).
 const CACHE = { pos: {}, thumbs: {}, ready: false, built: false }
 // ?graph-build previews the build-in (Dec 22): nodes appear left to right, then the links draw in, 1.5 s, first open only.
-const BUILD = typeof window !== 'undefined' && /[?&]graph-build\b/.test(window.location.search)
+const BUILD = true // live Dec 22 (his word)
 const lessMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60))
 
