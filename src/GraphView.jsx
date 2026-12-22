@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import ONTO from './data/ontology.json'
 import { PROJECTS, EXPERIENCE, stackTool } from './data/content.js'
-import { LAYOUTS, ANCHOR, tick as layoutTick, labelWidth, columns } from './graphLayout.js'
+import { LAYOUTS, ANCHOR, tick as layoutTick, labelWidth, columns, homes, settle, LOOSE_PULL } from './graphLayout.js'
 
 // ?graph-v2 previews the roomier layout and the new chips (Dec 22).
 const V2 = true
@@ -71,6 +71,10 @@ function makeIcon(url, wide, done) {
 const BUILD = true // live Dec 22 (his word)
 // ?graph-cols previews a fixed columns layout (Dec 22): same shape every time, no physics.
 const COLS = V2 && typeof window !== 'undefined' && /[?&]graph-cols\b/.test(window.location.search)
+// ?graph-loose=cols or ?graph-loose=rings previews a loose layout (Dec 22): a home spot for each node, the same start on
+// every load, physics around it. Nodes can be dragged and spring back home. ?pull=0.12 tries another pull strength.
+const LOOSE = (V2 && typeof window !== 'undefined' && ((window.location.search.match(/[?&]graph-loose=(cols|rings)\b/) || [])[1])) || ''
+const PULL = (() => { const m = typeof window !== 'undefined' && window.location.search.match(/[?&]pull=([0-9.]+)/); const v = m ? Number(m[1]) : NaN; return v >= 0 && v <= 1 ? v : LOOSE_PULL })()
 const lessMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60))
 
@@ -261,9 +265,11 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
   // New node set: keep known nodes where they are, seed new ones near a neighbour.
   useEffect(() => {
     const S = sim.current
-    if (COLS) { // fixed columns: place every node, then glide known ones to their new spot when a chip changes
+    if (COLS || LOOSE) { // fixed columns or a loose layout: place every node, then glide known ones to their new spot when a chip changes
       const fresh = !Object.keys(S.pos).length
-      const to = columns(graph.nodes, graph.links)
+      let to
+      if (LOOSE) { S.home = homes(graph.nodes, graph.links, LOOSE); S.pull = PULL; to = settle(graph.nodes, graph.links, S.home, CFG, PULL); S.alpha = 0 }
+      else to = columns(graph.nodes, graph.links)
       const from = {}
       for (const id in to) from[id] = S.pos[id] ? { x: S.pos[id].x, y: S.pos[id].y } : { x: to[id].x, y: to[id].y }
       S.pos = {}; for (const id in to) S.pos[id] = { ...from[id], vx: 0, vy: 0 }
@@ -350,6 +356,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     S.drag = null
     if (!d) return
     if (d.id && S.pos[d.id]) S.pos[d.id].fixed = false
+    if (d.id && LOOSE && d.moved) { S.alpha = Math.max(S.alpha, 0.3); run() } // let go: it springs back toward home
     if (d.id && !d.moved) choose(graph.nodes.find((n) => n.id === d.id))
   }
   const choose = (n) => {

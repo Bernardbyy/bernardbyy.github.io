@@ -56,7 +56,7 @@ export function tick(N, links, P, S, cfg) {
     for (let j = i + 1; j < N.length; j++) {
       const q = P[N[j].id]
       let dx = q.x - p.x; let dy = q.y - p.y; let d2 = dx * dx + dy * dy
-      if (d2 < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 1 }
+      if (d2 < 1) { dx = S.home ? hash(N[i].id) : Math.random() - 0.5; dy = S.home ? hash(N[j].id) : Math.random() - 0.5; d2 = 1 }
       const d = Math.sqrt(d2)
       const f = (REPEL * a * (CHARGE[N[i].type] + CHARGE[N[j].type])) / 2 / d2
       p.vx -= (dx / d) * f; p.vy -= (dy / d) * f; q.vx += (dx / d) * f; q.vy += (dy / d) * f
@@ -90,7 +90,9 @@ export function tick(N, links, P, S, cfg) {
   for (const n of N) {
     const p = P[n.id]
     const an = ANCHOR[n.id]
-    if (an) { p.vx += (an[0] * SPREAD * (cfg.boxes ? S.sx2 : S.sx) - p.x) * 0.12 * a; p.vy += (an[1] * SPREAD * (cfg.boxes ? S.sy : 1) - p.y) * 0.12 * a }
+    const hm = S.home && S.home[n.id]
+    if (hm) { p.vx += (hm.x - p.x) * S.pull * a * 4; p.vy += (hm.y - p.y) * S.pull * a * 4 }
+    else if (an) { p.vx += (an[0] * SPREAD * (cfg.boxes ? S.sx2 : S.sx) - p.x) * 0.12 * a; p.vy += (an[1] * SPREAD * (cfg.boxes ? S.sy : 1) - p.y) * 0.12 * a }
     else { const pull = n.type === 'project' ? 0.012 : 0.004; p.vx -= p.x * pull * a * S.ax; p.vy -= p.y * pull * a * S.ay }
     if (p.fixed) { p.vx = 0; p.vy = 0; continue }
     p.vx *= 0.6; p.vy *= 0.6; p.x += p.vx; p.y += p.vy
@@ -140,5 +142,67 @@ export function columns(N, links) {
     P[t.n.id] = { x: x0 + c * 62 + (r % 2 ? 31 : 0) * (inRow > 1 ? 1 : 0), y: r * DY, vx: 0, vy: 0 }
   })
   for (const id in P) if (!byId[id]) delete P[id]
+  return P
+}
+
+// Loose layouts (preview, Dec 22): each kind of node has a home spot, the physics runs around it, and the start is the
+// same on every load, so the shape stays recognisable but nodes still settle, react to a drag and spring back.
+// LOOSE_PULL is the one setting: how hard a node is pulled to its home (0 = free physics, 0.2 = nearly fixed).
+export const LOOSE_PULL = 0.08
+const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) } return ((h >>> 0) % 1000) / 1000 - 0.5 }
+const circMean = (as) => Math.atan2(as.reduce((t, a) => t + Math.sin(a), 0), as.reduce((t, a) => t + Math.cos(a), 0))
+
+// Home spots. cols: where it was built on the left, projects in the middle, tags then tools on the right, with a little
+// jitter so they read as soft clusters. rings: projects in the centre, workplaces close around them, tags and tools outside.
+export function homes(N, links, mode) {
+  if (mode === 'cols') {
+    // Workplaces and projects keep the columns preview's spots; tags and tools sit level with the projects they serve,
+    // in a loose band, so their lines run across instead of up and down.
+    const C = columns(N, links); const H = {}
+    const bary = (id) => { const ys = links.filter((l) => l.t === id && C[l.s]).map((l) => C[l.s].y); return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0 }
+    const tags = N.some((n) => n.type === 'tag')
+    for (const n of N) {
+      const c = C[n.id]
+      if (n.type === 'tool') H[n.id] = { x: (tags ? 760 : 640) + (hash(n.id) + 0.5) * 160, y: bary(n.id) + hash(n.id + '~') * 40 }
+      else if (n.type === 'tag') H[n.id] = { x: 620 + hash(n.id) * 40, y: bary(n.id) }
+      else H[n.id] = { x: c.x + hash(n.id) * 14, y: c.y + hash(n.id + '~') * 14 }
+    }
+    return H
+  }
+  const home = {}
+  for (const l of links) if (l.kind === 'project_org' || l.kind === 'project_side') home[l.s] = l.t
+  const projects = N.filter((n) => n.type === 'project')
+  const rank = (id) => { const i = ORG_ORDER.indexOf(home[id]); return i < 0 ? ORG_ORDER.length : i }
+  projects.sort((a, b) => rank(a.id) - rank(b.id) || projects.indexOf(a) - projects.indexOf(b))
+  const ang = {}
+  projects.forEach((n, i) => { ang[n.id] = (i / projects.length) * Math.PI * 2 - Math.PI / 2 })
+  const H = {}
+  const R1 = 200; const ellipse = 1.9 // wider than tall, like the panel
+  const at = (a, r) => ({ x: Math.cos(a) * r * ellipse, y: Math.sin(a) * r })
+  for (const n of projects) H[n.id] = at(ang[n.id], R1)
+  const meanOf = (id) => { const as = links.filter((l) => l.t === id && ang[l.s] !== undefined).map((l) => ang[l.s]); return as.length ? circMean(as) : 0 }
+  for (const n of N) if (n.type === 'org' || n.type === 'side') H[n.id] = at(meanOf(n.id), R1 + 95)
+  // Tags, then tools, each on its own ring, in the order of the projects they serve, evenly spaced so none stack.
+  const ring = (type, r) => {
+    const list = N.filter((n) => n.type === type).map((n) => ({ n, a: meanOf(n.id) })).sort((x, y) => x.a - y.a)
+    if (!list.length) return
+    const off = list[0].a
+    list.forEach((t, i) => { H[t.n.id] = at(off + (i / list.length) * Math.PI * 2, r + (type === 'tool' && i % 2 ? 34 : 0)) })
+  }
+  const tags = N.some((n) => n.type === 'tag')
+  if (tags) ring('tag', R1 + 175)
+  ring('tool', R1 + (tags ? 265 : 185))
+  return H
+}
+
+// Settle a loose layout to rest from its homes: no randomness, so every load ends in the same shape.
+export function settle(N, links, H, cfg, pull = LOOSE_PULL, steps = 420) {
+  const P = {}
+  for (const n of N) P[n.id] = { x: H[n.id].x, y: H[n.id].y, vx: 0, vy: 0 }
+  const S = { alpha: 1, home: H, pull, ax: 1, ay: 1, sx: 1, sx2: 1, sy: 1 }
+  for (let i = 0; i < steps; i++) { tick(N, links, P, S, cfg); S.alpha = Math.max(S.alpha, 0.06) }
+  // A last few quiet steps to push apart any names that still touch.
+  for (let i = 0; i < 80; i++) { S.alpha = 0.004; tick(N, links, P, S, cfg) }
+  for (const k in P) { P[k].vx = 0; P[k].vy = 0 }
   return P
 }
