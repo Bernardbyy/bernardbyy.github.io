@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import ONTO from './data/ontology.json'
 import { PROJECTS, EXPERIENCE, stackTool } from './data/content.js'
-import { LAYOUTS, ANCHOR, tick as layoutTick, labelWidth, columns, homes, settle, LOOSE_PULL } from './graphLayout.js'
+import { LAYOUTS, ANCHOR, tick as layoutTick, labelWidth, columns } from './graphLayout.js'
 
 // ?graph-v2 previews the roomier layout and the new chips (Dec 22).
 const V2 = true
@@ -69,12 +69,11 @@ function makeIcon(url, wide, done) {
 }
 // The build-in (Dec 22): nodes appear left to right, then the links draw in, 1.5 s, every time the graph opens.
 const BUILD = true // live Dec 22 (his word)
-// ?graph-cols previews a fixed columns layout (Dec 22): same shape every time, no physics.
+// Columns layout (his pick, Dec 22; preview behind ?graph-cols): the same spots every time. Nodes can still be dragged,
+// with neighbours leaning after them, and spring back to their exact spot when let go. COLS false brings the original
+// physics graph back.
 const COLS = V2 && typeof window !== 'undefined' && /[?&]graph-cols\b/.test(window.location.search)
-// ?graph-loose=cols or ?graph-loose=rings previews a loose layout (Dec 22): a home spot for each node, the same start on
-// every load, physics around it. Nodes can be dragged and spring back home. ?pull=0.12 tries another pull strength.
-const LOOSE = (V2 && typeof window !== 'undefined' && ((window.location.search.match(/[?&]graph-loose=(cols|rings)\b/) || [])[1])) || ''
-const PULL = (() => { const m = typeof window !== 'undefined' && window.location.search.match(/[?&]pull=([0-9.]+)/); const v = m ? Number(m[1]) : NaN; return v >= 0 && v <= 1 ? v : LOOSE_PULL })()
+const SPRING = { k: 0.055, damp: 0.8, lean: 0.16 } // return speed, how much it wobbles, how far neighbours follow
 const lessMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60))
 
@@ -153,6 +152,8 @@ const TOTALS = (() => { const g = buildGraph({ tools: true, orgs: true, tags: tr
 
 export default function GraphView({ onOpen, onFind, onSide, toggle }) {
   const [show, setShow] = useState({ tools: true, orgs: true, tags: false })
+  const organized = COLS
+  const orgRef = useRef(COLS)
   const graph = useMemo(() => buildGraph(show), [show])
   const [focus, setFocus] = useState(null)
   const hot = useRef(null)
@@ -262,31 +263,75 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     S.raf = requestAnimationFrame(loop)
   }
 
+  // Move every node to its spot in `to` over `ms`, with the view fitting to where they end up. Starts from wherever the
+  // nodes are now, so a second press mid-move just turns them around.
+  const glide = (to, ms, done) => {
+    const S = sim.current
+    cancelAnimationFrame(S.raf); S.raf = 0; S.alpha = 0
+    cancelAnimationFrame(S.glide); S.glide = 0
+    cancelAnimationFrame(S.spring); S.spring = 0
+    const fresh = !Object.keys(S.pos).length
+    S.home = to
+    const from = {}
+    for (const id in to) from[id] = S.pos[id] ? { x: S.pos[id].x, y: S.pos[id].y } : { x: to[id].x, y: to[id].y }
+    S.pos = {}; for (const id in to) S.pos[id] = { x: from[id].x, y: from[id].y, vx: 0, vy: 0 }
+    S.touched = false
+    if (fresh) { draw(); fitView(false); requestAnimationFrame(() => { if (!S.touched) fitView(false) }); if (done) done(); return }
+    if (lessMotion()) { for (const id in to) { S.pos[id].x = to[id].x; S.pos[id].y = to[id].y } draw(); fitView(false); if (done) done(); return }
+    draw()
+    fitViewTo(to)
+    const t0 = performance.now()
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms); const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
+      for (const id in to) { S.pos[id].x = from[id].x + (to[id].x - from[id].x) * e; S.pos[id].y = from[id].y + (to[id].y - from[id].y) * e }
+      draw()
+      if (k < 1) S.glide = requestAnimationFrame(step)
+      else { S.glide = 0; if (done) done() }
+    }
+    S.glide = requestAnimationFrame(step)
+  }
+  // Columns drag: the held node follows the pointer, the nodes linked to it lean a little after it, and on release
+  // everything springs back to its own spot (a soft wobble, about a second), ending exactly where it started.
+  const springRun = () => {
+    const S = sim.current
+    if (S.spring) return
+    const loop = () => {
+      const d = S.drag && S.drag.id && S.drag.moved ? S.drag : null
+      const lean = {}
+      if (d && S.home[d.id] && S.pos[d.id]) {
+        const p = S.pos[d.id]; const hm = S.home[d.id]
+        p.x += (d.wx - p.x) * 0.45; p.y += (d.wy - p.y) * 0.45; p.vx = 0; p.vy = 0
+        const ox = p.x - hm.x; const oy = p.y - hm.y
+        for (const l of graph.links) {
+          const o = l.s === d.id ? l.t : l.t === d.id ? l.s : null
+          if (o) lean[o] = { x: ox * SPRING.lean, y: oy * SPRING.lean }
+        }
+      }
+      let busy = !!d
+      for (const id in S.pos) {
+        if (d && id === d.id) continue
+        const p = S.pos[id]; const hm = S.home[id]
+        if (!hm) continue
+        const tx = hm.x + (lean[id] ? lean[id].x : 0); const ty = hm.y + (lean[id] ? lean[id].y : 0)
+        p.vx = (p.vx + (tx - p.x) * SPRING.k) * SPRING.damp; p.vy = (p.vy + (ty - p.y) * SPRING.k) * SPRING.damp
+        p.x += p.vx; p.y += p.vy
+        if (Math.abs(tx - p.x) + Math.abs(ty - p.y) > 0.2 || Math.abs(p.vx) + Math.abs(p.vy) > 0.05) busy = true
+        else if (!lean[id]) { p.x = hm.x; p.y = hm.y; p.vx = 0; p.vy = 0 }
+      }
+      draw()
+      if (busy) S.spring = requestAnimationFrame(loop)
+      else { S.spring = 0; for (const id in S.pos) if (S.home[id]) { S.pos[id].x = S.home[id].x; S.pos[id].y = S.home[id].y } draw() }
+    }
+    S.spring = requestAnimationFrame(loop)
+  }
+
   // New node set: keep known nodes where they are, seed new ones near a neighbour.
   useEffect(() => {
     const S = sim.current
-    if (COLS || LOOSE) { // fixed columns or a loose layout: place every node, then glide known ones to their new spot when a chip changes
-      const fresh = !Object.keys(S.pos).length
-      let to
-      if (LOOSE) { S.home = homes(graph.nodes, graph.links, LOOSE); S.pull = PULL; to = settle(graph.nodes, graph.links, S.home, CFG, PULL); S.alpha = 0 }
-      else to = columns(graph.nodes, graph.links)
-      const from = {}
-      for (const id in to) from[id] = S.pos[id] ? { x: S.pos[id].x, y: S.pos[id].y } : { x: to[id].x, y: to[id].y }
-      S.pos = {}; for (const id in to) S.pos[id] = { ...from[id], vx: 0, vy: 0 }
+    if (orgRef.current) { // organized: chips glide the columns to their new spots, no physics
       if (V2) paintFocus(null)
-      S.touched = false
-      if (fresh) { for (const id in to) { S.pos[id].x = to[id].x; S.pos[id].y = to[id].y } draw(); fitView(false); requestAnimationFrame(() => { if (!S.touched) fitView(false) }); return }
-      draw()
-      const t0 = performance.now(); let raf = 0
-      const step = (now) => {
-        const k = Math.min(1, (now - t0) / 450); const e = 1 - Math.pow(1 - k, 3)
-        for (const id in to) { S.pos[id].x = from[id].x + (to[id].x - from[id].x) * e; S.pos[id].y = from[id].y + (to[id].y - from[id].y) * e }
-        draw()
-        if (k < 1) raf = requestAnimationFrame(step)
-      }
-      raf = requestAnimationFrame(step)
-      fitViewTo(to)
-      return () => cancelAnimationFrame(raf)
+      glide(columns(graph.nodes, graph.links), 450)
+      return () => { cancelAnimationFrame(S.glide); S.glide = 0 }
     }
     const fresh = !Object.keys(S.pos).length
     const old = V2 && fresh ? CACHE.pos : S.pos
@@ -306,7 +351,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     fitView(V2 ? !fresh : !first)
     if (!cached) run()
     else requestAnimationFrame(() => { if (!S.touched && !S.raf) fitView(false) })
-    return () => { cancelAnimationFrame(S.raf); S.raf = 0; if (V2) { CACHE.pos = { ...CACHE.pos, ...S.pos }; CACHE.ready = true } }
+    return () => { cancelAnimationFrame(S.raf); S.raf = 0; if (V2) { CACHE.pos = { ...CACHE.pos, ...(orgRef.current ? S.freePos || {} : S.pos) }; CACHE.ready = true } }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph])
 
@@ -341,13 +386,13 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     svg.current.setPointerCapture(e.pointerId)
     S.touched = true
     S.drag = { id, sx: e.clientX, sy: e.clientY, moved: false, vx: S.view.x, vy: S.view.y, z: local(e).z }
-    if (id && !COLS) { const p = S.pos[id]; p.fixed = true; S.alpha = Math.max(S.alpha, 0.25); run() }
+    if (id && !orgRef.current) { cancelAnimationFrame(S.glide); S.glide = 0; const p = S.pos[id]; p.fixed = true; S.alpha = Math.max(S.alpha, 0.25); run() }
   }
   const move = (e) => {
     const S = sim.current; const d = S.drag
     if (!d) return
     if (Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) > 4) d.moved = true
-    if (d.id && COLS) return
+    if (d.id && orgRef.current) { if (d.moved && !S.glide) { const w = toWorld(e); d.wx = w.x; d.wy = w.y; if (lessMotion()) { const p = S.pos[d.id]; p.x = w.x; p.y = w.y; draw() } else springRun() } return }
     if (d.id) { const w = toWorld(e); const p = S.pos[d.id]; p.x = w.x; p.y = w.y; S.alpha = Math.max(S.alpha, 0.2) }
     else { S.view = { ...S.view, x: d.vx + (e.clientX - d.sx) / d.z, y: d.vy + (e.clientY - d.sy) / d.z }; applyView() }
   }
@@ -356,8 +401,10 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     S.drag = null
     if (!d) return
     if (d.id && S.pos[d.id]) S.pos[d.id].fixed = false
-    if (d.id && LOOSE && d.moved) { S.alpha = Math.max(S.alpha, 0.3); run() } // let go: it springs back toward home
     if (d.id && !d.moved) choose(graph.nodes.find((n) => n.id === d.id))
+    else if (d.id && orgRef.current && S.home) { // let go: back to its own spot
+      if (lessMotion()) { for (const id in S.pos) if (S.home[id]) { S.pos[id].x = S.home[id].x; S.pos[id].y = S.home[id].y } draw() } else springRun()
+    }
   }
   const choose = (n) => {
     if (!n) return
@@ -421,7 +468,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
 
   return (
     <div ref={wrap} className={'gv' + (V2 ? ' gv-v2' : '')} style={{ height: h }}>
-      <svg ref={svg} className={'gv-svg' + (COLS ? ' gv-cols' : '') + (focus ? ' gv-focus' : '')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      <svg ref={svg} className={'gv-svg' + (organized ? ' gv-cols' : '') + (focus ? ' gv-focus' : '')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         role="img" aria-label={`Knowledge graph of ${counts.project} projects and ${counts.tool} tools`}>
         <defs>
           <clipPath id="gv-round" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5" /></clipPath>

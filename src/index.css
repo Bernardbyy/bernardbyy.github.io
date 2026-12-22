@@ -525,3 +525,6 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 
 /* Columns preview: the tag column always shows its names, since it has room for them. */
 .gv-cols .gv-l-tag { opacity: 1; }
+.gv-cols .gv-node { cursor: grab; }
+.gv-cols:active .gv-node { cursor: grabbing; }
+
