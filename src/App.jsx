@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CHAT_FALLBACK, matchRules } from './data/chatRules.js'
+import { askOnto, toolUse, orgInfo } from './askOnto.js'
 import ONTO from './data/ontology.json'
 import GraphView, { warmGraph } from './GraphView.jsx'
 import { trackOrigins, recentOrigin, keyOf, findByKey, flipFrom, growFrom, pageTransition, rubberBand, reduced, slidePanel, foldHeight, zf, morphZoom } from './motion.js'
@@ -80,7 +81,9 @@ const resumeHref = RESUME_FILE ? import.meta.env.BASE_URL + RESUME_FILE : ''
 // Knowledge graph view and its switch.
 // On for everyone since Dec 22 with the grid and network icons; ?graph-preview=2 or =3 still shows the other icons.
 const GRAPH_PREVIEW = (() => { try { const m = window.location.search.match(/[?&]graph-preview=(\d)/); return m ? (+m[1] || 1) : 1 } catch { return 1 } })()
-const GRAPH_V2 = typeof window !== 'undefined' && /[?&]graph-v2\b/.test(window.location.search)
+// Graph v2 went live Dec 22 (his word). Ask my AI from the ontology stays on ?ask-v2 until he says.
+const GRAPH_V2 = true
+const ASK_V2 = typeof window !== 'undefined' && /[?&]ask-v2\b/.test(window.location.search)
 // The smoother preview: animations that only move or fade, never repaint (see index.css .smooth).
 if (GRAPH_V2) document.documentElement.classList.add('smooth')
 const SWITCH_ICONS = {
@@ -733,9 +736,17 @@ export default function App() {
     const text = String(raw || '').trim().slice(0, 300)
     if (!text) return
     const hits = matchRules(text)
-    const replies = hits.length
-      ? hits.map((h) => ({ text: h.rule.reply.replace('{kw}', h.key), links: h.rule.links }))
-      : [{ text: CHAT_FALLBACK, starters: true }]
+    const fromRules = hits.map((h) => ({ text: h.rule.reply.replace('{kw}', h.key), links: h.rule.links }))
+    let replies = hits.length ? fromRules : [{ text: CHAT_FALLBACK, starters: true }]
+    // Preview: answers come from the ontology; contact, resume and greetings keep their own replies.
+    if (ASK_V2) {
+      const KEEP = ['contact', 'linkedin', 'github', 'resume', 'about', 'hello', 'thanks']
+      const kept = hits.filter((h) => KEEP.includes(h.rule.id))
+      const onto = askOnto(text)
+      replies = kept.length && !onto ? fromRules.filter((_, i) => KEEP.includes(hits[i].rule.id))
+        : onto ? [...onto, ...kept.filter((h) => !['hello', 'thanks'].includes(h.rule.id)).map((h) => ({ text: h.rule.reply.replace('{kw}', h.key), links: h.rule.links }))].slice(0, 2)
+        : replies
+    }
     setChatLog((log) => [...log, { me: true, text }, ...replies].slice(-40))
     setChatText('')
   }
@@ -947,6 +958,8 @@ export default function App() {
     else if (to.all) go({ view: 'all', cat: '', q: '' })
     else if (to.tools) go({ view: 'tools', cat: to.tools, q: '' })
     else if (to.jump) jump(to.jump)
+    else if (to.tool) search(to.tool)
+    else if (to.org) { const o = orgInfo(to.org); if (o) search(o.name) }
   }
   // A small card for where a chat reply points: a project, a section or a contact.
   // Private projects keep their initials, as everywhere else on the site.
@@ -981,6 +994,16 @@ export default function App() {
       return { thumb: thumbBox(round + '; background: ' + (t.bg || '#2A2B30'), t.icon ? <img src={t.icon} alt="" className="fit" /> : null), title: 'Toolkit', sub: TOOLKIT.length + ' groups of tools' }
     }
     if (to.jump) return { thumb: thumbBox(round, <img src={headshot} alt="" />), title: 'Bernard Boon', sub: 'AI Engineer in Malaysia' }
+    if (to.tool) {
+      const t = stackTool(to.tool); const n = toolUse(to.tool)
+      return { thumb: thumbBox(round + '; background: ' + (t.bg || '#2A2B30'), t.icon ? <img src={t.icon} alt="" className="fit" /> : <b>{t.ini}</b>), title: to.tool, sub: (t.kind ? t.kind + ' · ' : '') + n + (n === 1 ? ' project' : ' projects') }
+    }
+    if (to.org) {
+      const o = orgInfo(to.org) || { name: '', role: '' }
+      const job = EXPERIENCE.find((x) => x.org === o.name); const edu = EDUCATION.find((x) => x.sub.startsWith(o.name))
+      const lg = job || edu
+      return { thumb: thumbBox(sq + '; background: ' + ((lg && lg.bg) || '#2A2B30'), lg ? <img src={lg.logo} alt="" className="fit" /> : null), title: o.name, sub: o.role }
+    }
     const C = {
       whatsapp: ['#25D366', ICON.whatsapp, 'WhatsApp', 'Chat with Bernard'],
       linkedin: ['#0A66C2', ICON.linkedin, 'LinkedIn', 'Bernard Boon'],
@@ -996,11 +1019,13 @@ export default function App() {
     <>
       <div style={S('display: flex; align-items: center; justify-content: space-between; gap: 8px')}>
         <div style={S('font-weight: 700; font-size: 16px')}>Ask my AI</div>
-        <span style={S('font-size: 12px; font-weight: 700; color: #08090B; background: #F2A541; border-radius: 10px; padding: 3px 8px')}>Keyword mode</span>
+        <span style={S('font-size: 12px; font-weight: 700; color: #08090B; background: #F2A541; border-radius: 10px; padding: 3px 8px')}>{ASK_V2 ? 'Knowledge mode' : 'Keyword mode'}</span>
       </div>
       <div className="chat-note">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="#1ED760" aria-hidden="true" style={S('flex: 0 0 auto; margin-top: 1px')}><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z" /><path d="M18.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" /></svg>
-        <span><strong style={S('color: #F3F3F1')}>Generative AI chat is coming soon.</strong> For now, chat with me by keyword: try a project name, a skill or “contact”, and I’ll point you to the right spot.</span>
+        {ASK_V2
+          ? <span><strong style={S('color: #F3F3F1')}>Answers come from my project graph.</strong> Ask about a project, a tool, a company or my studies. Generative AI chat is coming soon.</span>
+          : <span><strong style={S('color: #F3F3F1')}>Generative AI chat is coming soon.</strong> For now, chat with me by keyword: try a project name, a skill or “contact”, and I’ll point you to the right spot.</span>}
       </div>
       <div className="chat-log" aria-live="polite">
         {chatLog.length === 0 && (

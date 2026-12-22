@@ -6,7 +6,7 @@ import { PROJECTS, EXPERIENCE, stackTool } from './data/content.js'
 import { LAYOUTS, ANCHOR, tick as layoutTick, labelWidth } from './graphLayout.js'
 
 // ?graph-v2 previews the roomier layout and the new chips (Dec 22).
-const V2 = typeof window !== 'undefined' && /[?&]graph-v2\b/.test(window.location.search)
+const V2 = true
 const CFG = V2 ? LAYOUTS.v2 : LAYOUTS.v1
 
 const coverOf = (p) => (p ? (p.shots ? p.shots[0].src : p.img || p.cover || '') : '')
