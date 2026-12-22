@@ -1028,7 +1028,7 @@ export default function App() {
       <div className="chat-note">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="#1ED760" aria-hidden="true" style={S('flex: 0 0 auto; margin-top: 1px')}><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z" /><path d="M18.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" /></svg>
         {ASK_V2
-          ? <span><strong style={S('color: #F3F3F1')}>Answers come from my project graph.</strong> Ask about a project, a tool, a company or my studies. Generative AI chat is coming soon.</span>
+          ? <span><strong style={S('color: #F3F3F1')}>Answers come from the ontology behind my Portfolio Knowledge Graph.</strong> Ask about a project, a tool, a company or my studies. Generative AI chat is coming soon.</span>
           : <span><strong style={S('color: #F3F3F1')}>Generative AI chat is coming soon.</strong> For now, chat with me by keyword: try a project name, a skill or “contact”, and I’ll point you to the right spot.</span>}
       </div>
       <div className="chat-log" aria-live="polite">
