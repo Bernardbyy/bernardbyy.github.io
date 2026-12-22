@@ -181,8 +181,12 @@ export function pageTransition(update, from, dir) {
     root.style.setProperty('--vt-y', y / z + 'px')
   }
   place(from.rect || null)
-  root.classList.remove('vt-fwd', 'vt-back', 'vt-fade')
-  root.classList.add(dir === 'fade' ? 'vt-fade' : dir === 'back' ? 'vt-back' : 'vt-fwd')
+  const kinds = ['vt-fwd', 'vt-back', 'vt-fade', 'vt-right', 'vt-left']
+  const cls = { fade: 'vt-fade', back: 'vt-back', right: 'vt-right', left: 'vt-left' }[dir] || 'vt-fwd'
+  // A quick second click ends the first transition early; only the newest one may clear the classes.
+  const token = ++vtToken
+  root.classList.remove(...kinds)
+  root.classList.add(cls)
   let t
   try {
     t = document.startViewTransition(() => {
@@ -190,12 +194,13 @@ export function pageTransition(update, from, dir) {
       if (from.key) { const el = findByKey(from.key); place(el ? el.getBoundingClientRect() : null) }
     })
   } catch {
-    root.classList.remove('vt-fwd', 'vt-back', 'vt-fade')
+    root.classList.remove(...kinds)
     update()
     return
   }
-  t.finished.catch(() => {}).finally(() => root.classList.remove('vt-fwd', 'vt-back', 'vt-fade'))
+  t.finished.catch(() => {}).finally(() => { if (token === vtToken) root.classList.remove(...kinds) })
 }
+let vtToken = 0
 
 // Elastic edges: pulling past the top or bottom of the page (or the ends of a row) stretches
 // the content a little and it springs back. Safari does this itself, so it is left alone there.

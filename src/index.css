@@ -106,6 +106,20 @@ main.page { view-transition-name: page; }
 .vt-fade::view-transition-new(page) { animation: vt-fade-in 0.18s ease-out both; }
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-fade-in { from { opacity: 0; } }
+/* Grid <-> graph: the panel slides the way the switch knob moves, inside the panel's own box; the switch itself stays put and its knob slides over. */
+.vt-right::view-transition-group(page), .vt-left::view-transition-group(page) { animation-duration: 0.38s; overflow: clip; border-radius: 8px; }
+.vt-right::view-transition-old(page) { animation: vt-out-r 0.24s cubic-bezier(0.4, 0, 1, 1) both; }
+.vt-right::view-transition-new(page) { animation: vt-in-r 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vt-left::view-transition-old(page) { animation: vt-out-l 0.24s cubic-bezier(0.4, 0, 1, 1) both; }
+.vt-left::view-transition-new(page) { animation: vt-in-l 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes vt-out-r { to { transform: translateX(64px); opacity: 0; } }
+@keyframes vt-in-r { from { transform: translateX(-64px); opacity: 0; } }
+@keyframes vt-out-l { to { transform: translateX(-64px); opacity: 0; } }
+@keyframes vt-in-l { from { transform: translateX(64px); opacity: 0; } }
+.vt-right .vswitch, .vt-left .vswitch { view-transition-name: vswitch; }
+.vt-right::view-transition-group(vswitch), .vt-left::view-transition-group(vswitch) { animation-duration: 0.3s; }
+.vt-right::view-transition-old(vswitch), .vt-left::view-transition-old(vswitch) { animation: none; opacity: 0; }
+.vt-right::view-transition-new(vswitch), .vt-left::view-transition-new(vswitch) { animation: none; opacity: 1; }
 @keyframes vt-grow { from { transform: scale(0.4); opacity: 0; } 35% { opacity: 1; } 72% { transform: scale(1.012); } to { transform: scale(1); opacity: 1; } }
 @keyframes vt-out { to { transform: scale(0.98); opacity: 0; } }
 @keyframes vt-shrink { 65% { opacity: 1; } to { transform: scale(0.35); opacity: 0; } }

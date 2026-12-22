@@ -104,13 +104,25 @@ const SWITCH_ICONS = {
     r: 'M4 18l5-9 6 5 5-9M5.6 18a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM10.6 9a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM16.6 14a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM21.6 5a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0z',
   },
 }
+// The grid view and the graph view each draw their own switch, so a new one mounts on every toggle.
+// It starts on the side the last switch showed and then slides over, so the knob always travels.
+let lastSwitch = null
 function ViewSwitch({ on, onToggle, small }) {
   const v = GRAPH_V2 ? 4 : GRAPH_PREVIEW
   const ic = SWITCH_ICONS[v] || SWITCH_ICONS[1]
   const sz = small ? 15 : 17
+  const [shown, setShown] = useState(() => (lastSwitch === null || reduced() ? on : lastSwitch))
+  useEffect(() => {
+    lastSwitch = on
+    if (shown === on) return
+    let r2 = 0
+    const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setShown(on)) })
+    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on])
   return (
     <button type="button" role="switch" aria-checked={on} aria-label="Knowledge graph view" title={on ? 'Back to the normal view' : 'Switch to the knowledge graph'}
-      className={'vswitch' + (on ? ' on' : '') + (small ? ' sm' : '') + (v >= 3 ? ' still' : '')} onClick={onToggle}>
+      className={'vswitch' + (shown ? ' on' : '') + (small ? ' sm' : '') + (v >= 3 ? ' still' : '')} onClick={onToggle}>
       <span className="vswitch-knob" aria-hidden="true" />
       <span className="vswitch-ico l" aria-hidden="true"><svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={ic.l} /></svg></span>
       <span className="vswitch-ico r" aria-hidden="true"><svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={ic.r} /></svg></span>
@@ -468,7 +480,8 @@ export default function App() {
     return () => clearTimeout(t)
   }, [])
 
-  // The grid/graph switch swaps the middle panel in place: a quick crossfade, nothing grows out of the switch (his call, Dec 22).
+  // The grid/graph switch swaps the middle panel in place. It slides the way the knob moves (his call, Dec 22):
+  // grid to graph moves left to right, graph to grid moves right to left.
   const isSwap = (a, b) => (a.view === 'graph') !== (b.view === 'graph') && a.view !== 'detail' && b.view !== 'detail'
   // Keep the browser's back and forward buttons in step with the site's own.
   useEffect(() => {
@@ -479,7 +492,7 @@ export default function App() {
       const back = (st.i || 0) < (cur.i || 0)
       restoreTop.current = typeof st.s === 'number' ? st.s : 0
       const update = () => { setNav((n) => ({ ...n, ...st })); setPlaying(false) }
-      if (isSwap(st, cur)) { pageTransition(update, {}, 'fade'); return }
+      if (isSwap(st, cur)) { pageTransition(update, {}, st.view === 'graph' ? 'right' : 'left'); return }
       const key = back ? cur.o : st.o
       if (!key) { update(); return }
       if (back) pageTransition(update, { key }, 'back')
@@ -510,7 +523,7 @@ export default function App() {
     next.o = from ? keyOf(from.el) : ''
     window.history.pushState(next, '', toHash(next))
     setMaxI(next.i)
-    if (isSwap(next, nav)) pageTransition(() => setNav(next), {}, 'fade')
+    if (isSwap(next, nav)) pageTransition(() => setNav(next), {}, next.view === 'graph' ? 'right' : 'left')
     else pageTransition(() => setNav(next), from ? { rect: from.rect } : null, 'fwd')
   }
   const open = (id, play) => {
