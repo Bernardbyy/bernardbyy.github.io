@@ -400,6 +400,44 @@ function ToolCard({ x, grid, onFind }) {
     : <div className="card glow tool" style={style}>{inner}</div>
 }
 
+// Spotify-style top-left menu: three dots that open the site's sections. Esc, arrows and outside clicks work like a menu.
+function TopMenu({ items, className }) {
+  const [open, setOpen] = useState(false)
+  const btn = useRef(null)
+  const menu = useRef(null)
+  useEffect(() => {
+    if (!open) return undefined
+    const first = menu.current && menu.current.querySelector('[role=menuitem]')
+    if (first) first.focus()
+    const off = (e) => { if (!menu.current?.contains(e.target) && !btn.current?.contains(e.target)) setOpen(false) }
+    document.addEventListener('pointerdown', off)
+    return () => document.removeEventListener('pointerdown', off)
+  }, [open])
+  const onKey = (e) => {
+    const els = [...menu.current.querySelectorAll('[role=menuitem]')]
+    const i = els.indexOf(document.activeElement)
+    if (e.key === 'Escape' || e.key === 'Tab') { setOpen(false); if (e.key === 'Escape') btn.current.focus() }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); els[(i + 1) % els.length].focus() }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); els[(i - 1 + els.length) % els.length].focus() }
+    else if (e.key === 'Home') { e.preventDefault(); els[0].focus() }
+    else if (e.key === 'End') { e.preventDefault(); els[els.length - 1].focus() }
+  }
+  return (
+    <div className={'topmenu ' + (className || '')}>
+      <button ref={btn} className="topdots" aria-label="Menu" title="Menu" aria-haspopup="menu" aria-expanded={open} aria-controls="top-menu" onClick={() => setOpen((o) => !o)}>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor" /><circle cx="12" cy="12" r="1.8" fill="currentColor" /><circle cx="19" cy="12" r="1.8" fill="currentColor" /></svg>
+      </button>
+      {open && (
+        <div ref={menu} id="top-menu" role="menu" aria-label="Site sections" className="topmenu-list" onKeyDown={onKey}>
+          {items.map(([label, fn]) => (
+            <button key={label} role="menuitem" tabIndex={-1} onClick={(e) => { setOpen(false); fn(e) }}>{label}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function PlayIcon({ playing, size }) {
   return playing
     ? <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="#08090B" /></svg>
@@ -1104,15 +1142,16 @@ export default function App() {
 
   return (
     <div className="shell">
-      <header style={S('display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px; min-width: 0')}>
-        <button className="glowi" onClick={openPhoto} aria-label="Open Bernard's photo" style={S('flex: 0 0 auto; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: transparent')}>
+      <header style={S('display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; min-width: 0')}>
+        <button className="glowi only-sm" onClick={openPhoto} aria-label="Open Bernard's photo" style={S('flex: 0 0 auto; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: transparent')}>
           <img src={headshot} alt="" style={S('width: 32px; height: 32px; object-fit: cover; display: block')} />
         </button>
-        <button className="glow" onClick={() => nav.i > 0 && window.history.back()} aria-label="Go back" style={S('flex: 0 0 auto; ' + ICONBTN + '; opacity: ' + (nav.i > 0 ? 1 : 0.4))}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F3F1" strokeWidth="2" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        <TopMenu className="hide-sm" items={[...SECTIONS.map(([key, label]) => [label, () => jump(key)]), ['Knowledge graph', () => { if (nav.view !== 'graph') go({ view: 'graph', cat: '', q: '' }) }], ['View resume', (e) => { openResume(e); if (!resumeHref) jump('experience') }]]} />
+        <button className="topnav" onClick={() => nav.i > 0 && window.history.back()} disabled={!(nav.i > 0)} aria-label="Go back" title="Go back">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 4.5L7.5 12l7.5 7.5" /></svg>
         </button>
-        <button onClick={() => nav.i < maxI && window.history.forward()} aria-label="Go forward" className="hide-sm glow" style={S('flex: 0 0 auto; ' + ICONBTN + '; opacity: ' + (nav.i < maxI ? 1 : 0.4))}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F3F1" strokeWidth="2" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        <button className="topnav hide-sm" onClick={() => nav.i < maxI && window.history.forward()} disabled={!(nav.i < maxI)} aria-label="Go forward" title="Go forward">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4.5l7.5 7.5L9 19.5" /></svg>
         </button>
         <span className="only-sm one" style={S("flex: 1 1 auto; min-width: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px")}>Bernard Boon</span>
         <div className="hide-sm" style={S('flex: 1 1 0')} />
