@@ -508,3 +508,6 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 .gv-v2.gv .gv-focus .gv-link.on.gv-project_tool { stroke: #B48CFF; }
 .gv-v2.gv .gv-focus .gv-link.on.gv-project_org, .gv-v2.gv .gv-focus .gv-link.on.gv-project_side { stroke: #1ED760; }
 .gv-v2.gv .gv-focus .gv-link.on.gv-project_tag { stroke: #5AB0FF; }
+
+/* Columns preview: the tag column always shows its names, since it has room for them. */
+.gv-cols .gv-l-tag { opacity: 1; }

@@ -414,7 +414,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
 
   return (
     <div ref={wrap} className={'gv' + (V2 ? ' gv-v2' : '')} style={{ height: h }}>
-      <svg ref={svg} className={'gv-svg' + (focus ? ' gv-focus' : '')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      <svg ref={svg} className={'gv-svg' + (COLS ? ' gv-cols' : '') + (focus ? ' gv-focus' : '')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         role="img" aria-label={`Knowledge graph of ${counts.project} projects and ${counts.tool} tools`}>
         <defs>
           <clipPath id="gv-round" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5" /></clipPath>
