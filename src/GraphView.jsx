@@ -50,7 +50,10 @@ function buildGraph(show) {
 }
 
 // Kept between visits to the graph, so coming back is instant (v2).
-const CACHE = { pos: {}, thumbs: {}, ready: false }
+const CACHE = { pos: {}, thumbs: {}, ready: false, built: false }
+// ?graph-build previews the build-in (Dec 22): nodes appear left to right, then the links draw in, 1.5 s, first open only.
+const BUILD = typeof window !== 'undefined' && /[?&]graph-build\b/.test(window.location.search)
+const lessMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60))
 
 // New node set: keep known nodes where they are, seed new ones near their workplace or neighbours.
@@ -154,6 +157,25 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     const next = (k) => { if (!live || k >= list.length) return; idle(() => makeThumb(list[k], () => { if (live) { setThumbs({ ...CACHE.thumbs }); next(k + 1) } })) }
     next(0)
     return () => { live = false }
+  }, [])
+
+  // The build-in plays once per visit. Only opacity and scale move, so the browser does no layout work during it.
+  useEffect(() => {
+    if (!V2 || !BUILD || CACHE.built || lessMotion() || !svg.current) return
+    CACHE.built = true
+    const P = sim.current.pos
+    const xs = graph.nodes.map((n) => (P[n.id] ? P[n.id].x : 0))
+    const x0 = Math.min(...xs); const span = Math.max(1, Math.max(...xs) - x0)
+    const at = (id) => ((P[id] ? P[id].x : x0) - x0) / span
+    for (const n of graph.nodes) { const el = nodeEls.current[n.id]; if (el) el.style.setProperty('--d', (at(n.id) * 0.6).toFixed(3) + 's') }
+    // pathLength only while drawing, so the dashed employer links keep their normal dashes afterwards.
+    const lines = linkEls.current.filter(Boolean)
+    graph.links.forEach((l, i) => { const el = linkEls.current[i]; if (el) { el.setAttribute('pathLength', '1'); el.style.setProperty('--d', (0.6 + Math.min(at(l.s), at(l.t)) * 0.5).toFixed(3) + 's') } })
+    const el = svg.current
+    el.classList.add('gv-build')
+    const end = () => { el.classList.remove('gv-build'); for (const x of lines) x.removeAttribute('pathLength') }
+    const t = setTimeout(end, 1550)
+    return () => { clearTimeout(t); end() }
   }, [])
 
   const neighbours = useMemo(() => {
@@ -357,6 +379,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
                   onPointerEnter={() => enter(n.id)} onPointerLeave={() => leave(n.id)}
                   onFocus={() => enter(n.id)} onBlur={() => leave(n.id)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(n) } }}>
+                  <g className="gv-pop">
                   <circle r={r + 4} className="gv-ring" />
                   {n.type === 'project' && (n.img
                     ? <image href={(V2 && thumbs[n.key]) || n.img} x={-r} y={-r} width={r * 2} height={r * 2} preserveAspectRatio="xMidYMid slice" clipPath="url(#gv-round)" />
@@ -381,6 +404,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
                   </>}
                   {n.type === 'tag' && <circle r={r} className="gv-tag-dot" />}
                   <text className={'gv-label gv-l-' + n.type} y={r + 15}>{n.name}</text>
+                  </g>
                 </g>
               )
             })}
