@@ -402,7 +402,8 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 .gv-l-tool, .gv-l-tag { opacity: 0; transition: opacity 0.2s ease; }
 .gv-near .gv-l-tool, .gv-near .gv-l-tag, .gv-node.near .gv-l-tool, .gv-node.near .gv-l-tag { opacity: 1; }
 .gv-node.hot .gv-label { fill: #FFFFFF; }
-.gv-head { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 22px 24px 0; pointer-events: none; }
+.gv-head { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 16px 40px 0; pointer-events: none; }
+.gv-switch { flex: 0 0 auto; display: flex; }
 .gv-head > * { pointer-events: auto; }
 .gv-title { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; color: #F3F3F1; }
 .gv-sub { margin-top: 4px; max-width: 560px; font-size: 14px; line-height: 1.45; color: #A9AAAF; }
@@ -441,3 +442,8 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 .vswitch.sm.on .vswitch-knob { transform: translateX(30px); }
 .vswitch.sm .vswitch-ico { width: 26px; height: 26px; }
 @media (prefers-reduced-motion: reduce) { .vswitch-knob, .vswitch-ico { transition: none; } .vswitch.on .vswitch-ico.r { transform: none; } }
+
+/* The filter chips row, with the view switch at its right end */
+.chiprow { display: flex; align-items: center; gap: 12px; }
+.chiprow > .chips { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 760px) { .chiprow > .chips { margin-right: 0; } .chiprow .vswitch { width: 64px; height: 34px; } .chiprow .vswitch-knob { width: 26px; height: 26px; } .chiprow .vswitch-ico { width: 26px; height: 26px; } .chiprow .vswitch.on .vswitch-knob, .gv-switch .vswitch.on .vswitch-knob { transform: translateX(30px); } .gv-switch .vswitch { width: 64px; height: 34px; } .gv-switch .vswitch-knob { width: 26px; height: 26px; } .gv-switch .vswitch-ico { width: 26px; height: 26px; } }

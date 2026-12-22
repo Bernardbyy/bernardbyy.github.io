@@ -49,7 +49,7 @@ function buildGraph(show) {
 
 const ROWS = [['tools', 'Tools'], ['orgs', 'Where I built them'], ['tags', 'Tags']]
 
-export default function GraphView({ onOpen, onFind, onSide, onClose }) {
+export default function GraphView({ onOpen, onFind, onSide, toggle }) {
   const [show, setShow] = useState({ tools: true, orgs: true, tags: false })
   const graph = useMemo(() => buildGraph(show), [show])
   const [focus, setFocus] = useState(null)
@@ -324,9 +324,7 @@ export default function GraphView({ onOpen, onFind, onSide, onClose }) {
             ))}
           </div>
         </div>
-        <button className="gv-close" onClick={onClose} aria-label="Back to the normal view" title="Back to the normal view">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-        </button>
+        <div className="gv-switch">{toggle}</div>
       </div>
 
       <div className={'gv-card' + (hovered ? ' show' : '')} aria-live="polite">

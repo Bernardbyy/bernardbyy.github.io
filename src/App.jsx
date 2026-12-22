@@ -77,8 +77,9 @@ const ICONBTN = 'width: 32px; height: 32px; border-radius: 16px; border: 0; back
 const resumeHref = RESUME_FILE ? import.meta.env.BASE_URL + RESUME_FILE : ''
 
 // ---- Address bar: #/ home, #/all, #/all/agents, #/search/<words>, #/p/<id> ----
-// Knowledge graph view: shown only on the preview link (?graph-preview, or =2 / =3 for other switch icons).
-const GRAPH_PREVIEW = (() => { try { const m = window.location.search.match(/[?&]graph-preview(?:=(\d))?/); return m ? (+m[1] || 1) : 0 } catch { return 0 } })()
+// Knowledge graph view and its switch.
+// On for everyone since Dec 22 with the grid and network icons; ?graph-preview=2 or =3 still shows the other icons.
+const GRAPH_PREVIEW = (() => { try { const m = window.location.search.match(/[?&]graph-preview=(\d)/); return m ? (+m[1] || 1) : 1 } catch { return 1 } })()
 const SWITCH_ICONS = {
   1: { // grid of cards / network hub
     l: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
@@ -886,11 +887,14 @@ export default function App() {
   })()
 
   const catChips = (
+    <div className="chiprow">
     <div className="chips" style={S('display: flex; flex-wrap: wrap; gap: 8px')}>
       <Chip sel={!nav.cat && !q} onClick={() => go({ view: nav.view === 'home' ? 'home' : 'all', cat: '', q: '' })}>All</Chip>
       {Object.keys(CATS).map((k) => (
         <Chip key={k} sel={nav.cat === k && !q} onClick={() => go({ view: 'all', cat: k, q: '' })}>{CATS[k].short}</Chip>
       ))}
+    </div>
+    <ViewSwitch on={false} onToggle={toggleGraph} />
     </div>
   )
 
@@ -1055,7 +1059,6 @@ export default function App() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F3F1" strokeWidth="2" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
         </button>
         <span className="only-sm one" style={S("flex: 1 1 auto; min-width: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px")}>Bernard Boon</span>
-        {GRAPH_PREVIEW > 0 && <span className="only-sm" style={S('flex: 0 0 auto; display: flex')}><ViewSwitch small on={nav.view === 'graph'} onToggle={toggleGraph} /></span>}
         <div className="hide-sm" style={S('flex: 1 1 0')} />
         <button onClick={() => go({ view: 'home', cat: '', q: '' })} aria-label="Home" className="hov hide-sm glow" style={S('flex: 0 0 auto; width: 48px; height: 48px; border-radius: 24px; border: 0; background: #1F2023; display: flex; align-items: center; justify-content: center')}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F3F1" strokeWidth="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg>
@@ -1069,7 +1072,6 @@ export default function App() {
             style={S('flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: #F3F3F1; font-size: 15px; font-family: inherit')}
           />
         </label>
-        {GRAPH_PREVIEW > 0 && <span className="hide-sm" style={S('flex: 0 0 auto; display: flex')}><ViewSwitch on={nav.view === 'graph'} onToggle={toggleGraph} /></span>}
         <div style={S('flex: 1 1 0')} />
         <a href={GITHUB} target="_blank" rel="noreferrer" aria-label="GitHub" className="hov hide-sm glow" style={S('display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 22px; flex: 0 0 auto')}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F3F1" strokeWidth="1.8" aria-hidden="true"><path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.5 2.5 5.5 2.8 5.5 2.8a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.2c0 4.6 2.8 5.6 5.5 6a3 3 0 0 0-.8 2.3V21" /></svg>
@@ -1157,7 +1159,7 @@ export default function App() {
         <main ref={mainRef} onScroll={onMainScroll} className="page" style={S('background: #121316; border-radius: 8px; overflow-y: auto; overflow-x: hidden; min-height: 0')}>
           <div className="band-y">
           {nav.view === 'graph' && (
-            <GraphView onOpen={(id) => open(id)} onFind={search} onSide={() => go({ view: 'all', cat: 'extra', q: '' })} onClose={toggleGraph} />
+            <GraphView onOpen={(id) => open(id)} onFind={search} onSide={() => go({ view: 'all', cat: 'extra', q: '' })} toggle={<ViewSwitch on onToggle={toggleGraph} />} />
           )}
           {nav.view === 'home' && (
             <div className="pad">
