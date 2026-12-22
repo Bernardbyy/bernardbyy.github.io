@@ -41,7 +41,7 @@ function box(n, p, cfg) {
 export function shape(S) {
   if (S.ax) return
   const wide = Math.max(0.6, Math.min(2.4, (S.w || 800) / Math.max(1, (S.h || 560) - (S.top || 150))))
-  S.ax = 1 / wide; S.ay = wide; S.sx = Math.max(1, Math.min(1.8, wide * 0.8))
+  S.ax = 1 / wide; S.ay = wide; S.sx = Math.max(1, Math.min(1.8, wide * 0.8)); S.sx2 = Math.max(1, Math.min(2.1, wide * 0.9)); S.sy = Math.min(1, 1.1 / wide)
 }
 
 export function tick(N, links, P, S, cfg) {
@@ -86,7 +86,7 @@ export function tick(N, links, P, S, cfg) {
   for (const n of N) {
     const p = P[n.id]
     const an = ANCHOR[n.id]
-    if (an) { p.vx += (an[0] * SPREAD * S.sx - p.x) * 0.12 * a; p.vy += (an[1] * SPREAD - p.y) * 0.12 * a }
+    if (an) { p.vx += (an[0] * SPREAD * (cfg.boxes ? S.sx2 : S.sx) - p.x) * 0.12 * a; p.vy += (an[1] * SPREAD * (cfg.boxes ? S.sy : 1) - p.y) * 0.12 * a }
     else { const pull = n.type === 'project' ? 0.012 : 0.004; p.vx -= p.x * pull * a * S.ax; p.vy -= p.y * pull * a * S.ay }
     if (p.fixed) { p.vx = 0; p.vy = 0; continue }
     p.vx *= 0.6; p.vy *= 0.6; p.x += p.vx; p.y += p.vy
