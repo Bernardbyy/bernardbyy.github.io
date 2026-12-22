@@ -50,7 +50,23 @@ function buildGraph(show) {
 }
 
 // Kept between visits to the graph, so coming back is instant (v2).
-const CACHE = { pos: {}, thumbs: {}, ready: false, built: false }
+const CACHE = { pos: {}, thumbs: {}, icons: {}, ready: false, built: false }
+// Tool logos are drawn once into small pictures, because some are large vector files that the browser
+// would otherwise redraw from scratch every frame the graph zooms (Dec 22 smoothness pass).
+function makeIcon(url, wide, done) {
+  const im = new Image()
+  im.decoding = 'async'
+  im.onload = () => {
+    if (!im.naturalWidth || !im.naturalHeight) { done && done(); return } // no size of its own: keep the original
+    const c = document.createElement('canvas'); const N = 128; c.width = c.height = N
+    const w = im.naturalWidth; const h = im.naturalHeight; const f = Math.min(N / w, N / h)
+    c.getContext('2d').drawImage(im, (N - w * f) / 2, (N - h * f) / 2, w * f, h * f)
+    try { CACHE.icons[url] = c.toDataURL('image/png') } catch { /* keep the original file */ }
+    done && done()
+  }
+  im.onerror = () => done && done()
+  im.src = url
+}
 // ?graph-build previews the build-in (Dec 22): nodes appear left to right, then the links draw in, 1.5 s, first open only.
 const BUILD = true // live Dec 22 (his word)
 const lessMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -94,7 +110,13 @@ export function warmGraph() {
     if (i < 500) { idle(chunk); return }
     for (const k in P) { P[k].vx = 0; P[k].vy = 0 }
     CACHE.pos = P; CACHE.ready = true
-    thumbsNext(0)
+    iconsNext(0)
+  }
+  const icons = [...new Set(graph.nodes.filter((n) => n.type === 'tool' && n.img).map((n) => n.img))]
+  const iconsNext = (k) => {
+    if (k >= icons.length) { thumbsNext(0); return }
+    if (CACHE.icons[icons[k]]) { iconsNext(k + 1); return }
+    idle(() => makeIcon(icons[k], false, () => iconsNext(k + 1)))
   }
   const thumbsNext = (k) => {
     const list = PROJECTS.filter((p) => coverOf(p) && !CACHE.thumbs[p.id])
@@ -185,9 +207,11 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     })
   }
   const tick = () => { const S = sim.current; layoutTick(graph.nodes, graph.links, S.pos, S, CFG) }
-  const fitTarget = () => {
+  // Sizes are read only when asked (on open, resize and fit), never inside the animation loop,
+  // so the browser never has to recalculate the page layout in the middle of a frame.
+  const fitTarget = (measure) => {
     const S = sim.current; const P = S.pos
-    if (svg.current) { const el = svg.current; if (el.clientWidth) { S.w = el.clientWidth; S.h = el.clientHeight } const hd = wrap.current && wrap.current.querySelector('.gv-head'); if (hd) S.top = hd.offsetHeight + 16 }
+    if (measure && svg.current) { const el = svg.current; if (el.clientWidth) { S.w = el.clientWidth; S.h = el.clientHeight } const hd = wrap.current && wrap.current.querySelector('.gv-head'); if (hd) S.top = hd.offsetHeight + 16 }
     let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity
     for (const n of graph.nodes) { const p = P[n.id]; if (!p) continue; const r = V2 ? Math.max(R[n.type] + 6, (n.type === 'tool' || n.type === 'tag' ? 0 : labelWidth(n) / 2) + 4) : Math.max(R[n.type] + 24, (n.type === 'tool' || n.type === 'tag' ? 0 : labelWidth(n) / 2) + 8); x0 = Math.min(x0, p.x - r); y0 = Math.min(y0, p.y - r); x1 = Math.max(x1, p.x + r); y1 = Math.max(y1, p.y + r + 14) }
     if (!isFinite(x0)) return null
@@ -202,7 +226,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
   }
   const fitView = (animate) => {
     const S = sim.current
-    const to = fitTarget()
+    const to = fitTarget(true)
     if (!to) return
     if (!animate) { S.view = to; applyView(); return }
     const from = { ...S.view }; const t0 = performance.now()
@@ -220,7 +244,12 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
       tick(); draw()
       if (V2 && !S.touched) { const t = fitTarget(); if (t) { const v = S.view; const f = 0.18; S.view = { k: v.k + (t.k - v.k) * f, x: v.x + (t.x - v.x) * f, y: v.y + (t.y - v.y) * f }; applyView() } }
       if (S.alpha > 0.004 || S.drag) S.raf = requestAnimationFrame(loop)
-      else { S.raf = 0; if (!S.touched) fitView(true) }
+      else {
+        S.raf = 0
+        if (S.touched) return
+        const t = fitTarget(true); const v = S.view
+        if (t && (Math.abs(t.k - v.k) / v.k > 0.03 || Math.abs(t.x - v.x) + Math.abs(t.y - v.y) > 12)) fitView(true)
+      }
     }
     S.raf = requestAnimationFrame(loop)
   }
@@ -238,13 +267,13 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     if (svg.current && svg.current.clientWidth) { S.w = svg.current.clientWidth; S.h = svg.current.clientHeight; const hd = wrap.current.querySelector('.gv-head'); if (hd) S.top = hd.offsetHeight + 16 }
     if (first || (V2 && fresh)) S.ax = 0
     S.alpha = first ? 1 : 0.6
-    if (cached) S.alpha = 0.03 // laid out already while the home page was open
+    if (cached) S.alpha = 0 // laid out already while the home page was open: shown as it is, nothing left to move
     else if (first && !V2) { for (let i = 0; i < 500; i++) { tick(); S.alpha = Math.max(S.alpha, 0.05) } S.alpha = 0.1 }
     // v2 with nothing prepared: no blocking warm-up; the graph settles on screen while the view follows it.
     S.touched = false
     draw()
     fitView(V2 ? !fresh : !first)
-    run()
+    if (!cached) run()
     return () => { cancelAnimationFrame(S.raf); S.raf = 0; if (V2) { CACHE.pos = { ...CACHE.pos, ...S.pos }; CACHE.ready = true } }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph])
@@ -390,7 +419,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
                     <circle r={r} fill={n.bg || '#2A2B30'} />
                     <circle r={r} fill="url(#gv-sheen)" />
                     {n.img
-                      ? (() => { const s = r * (WIDE.has(n.name) ? 1.5 : 1.0); return <image href={n.img} x={-s / 2} y={-s / 2} width={s} height={s} preserveAspectRatio="xMidYMid meet" /> })()
+                      ? (() => { const s = r * (WIDE.has(n.name) ? 1.5 : 1.0); return <image href={(V2 && CACHE.icons[n.img]) || n.img} x={-s / 2} y={-s / 2} width={s} height={s} preserveAspectRatio="xMidYMid meet" /> })()
                       : <text className="gv-ini small" dy="0.35em">{n.ini}</text>}
                   </>}
                   {V2 && n.type === 'org' && n.logo ? <>
