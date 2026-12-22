@@ -274,6 +274,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     draw()
     fitView(V2 ? !fresh : !first)
     if (!cached) run()
+    else requestAnimationFrame(() => { if (!S.touched && !S.raf) fitView(false) })
     return () => { cancelAnimationFrame(S.raf); S.raf = 0; if (V2) { CACHE.pos = { ...CACHE.pos, ...S.pos }; CACHE.ready = true } }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph])
@@ -284,6 +285,8 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     const S = sim.current
     const size = () => { S.w = el.clientWidth; S.h = el.clientHeight; const hd = wrap.current && wrap.current.querySelector('.gv-head'); S.top = hd ? hd.offsetHeight + 16 : 150 }
     size()
+    // The panel gets its real height a moment after opening: fit again to it, unless the visitor has moved the view.
+    if (V2 && !S.touched && !S.raf) { const t = fitTarget(true); if (t) { S.view = t; applyView() } }
     const onWheel = (e) => {
       e.preventDefault()
       S.touched = true
