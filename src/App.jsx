@@ -625,6 +625,9 @@ export default function App() {
   const shots = cp.shots || []
   const si = shots.length ? Math.min(shot, shots.length - 1) : 0
   const stepsOn = STEPS_ON && !!cp.steps && cp.pub && shots.length > 0
+  // The first Play on a steps page starts at step 1, not at the cover screenshot.
+  const stepRun = useRef(false)
+  useEffect(() => { stepRun.current = false }, [cp.id])
   const isDetail = nav.view === 'detail'
   // The X on a project page goes back to the list or page you came from (not to another project).
   const lastList = useRef({ view: 'home', cat: '', q: '', i: -1 })
@@ -654,6 +657,7 @@ export default function App() {
   useEffect(() => {
     if (!playing || cp.video || !shots.length) return undefined
     const order = stepsOn ? cp.steps.map((x) => x[0]) : shots.map((_, k) => k)
+    if (stepsOn && !stepRun.current) { stepRun.current = true; setShot(order[0]) }
     const t = setInterval(() => setShot((k) => order[(order.indexOf(k) + 1) % order.length]), 3000)
     return () => clearInterval(t)
   }, [playing, cp.video, shots.length])
@@ -930,7 +934,7 @@ export default function App() {
 
   const progress = cp.video ? (time.d ? (time.t / time.d) * 100 : 0) : shots.length && (playing || si) ? ((stepsOn ? cp.steps.findIndex((x) => x[0] === si) + 1 : si + 1) / shots.length) * 100 : 0
   const playNote = !isDetail ? '' : cp.pub
-    ? (cp.video ? '' : 'Press play to step through the screenshots, or use the arrows')
+    ? (cp.video ? '' : stepsOn ? 'Press play to walk through the steps one by one' : 'Press play to step through the screenshots, or use the arrows')
     : 'Private project: the demo is shown live in interviews'
 
   const onResume = (e) => {
