@@ -390,7 +390,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
 
       <div className="gv-head">
         <div>
-          <div className="gv-title">Knowledge graph</div>
+          <div className="gv-title">Bernard's Portfolio Knowledge Graph</div>
           <div className="gv-sub">How my projects, tools and employers connect. Click a project to open it, or anything else to see where it shows up.</div>
           <div className="gv-chips" role="group" aria-label="Show in the graph">
             {ROWS.map(([k, label]) => V2 ? (
