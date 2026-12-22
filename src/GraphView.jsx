@@ -58,6 +58,9 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
   const [show, setShow] = useState({ tools: true, orgs: true, tags: false })
   const graph = useMemo(() => buildGraph(show), [show])
   const [focus, setFocus] = useState(null)
+  const hot = useRef(null)
+  const cardEl = useRef(null)
+  const [thumbs, setThumbs] = useState({})
   const [h, setH] = useState(560)
   const wrap = useRef(null)
   const svg = useRef(null)
@@ -75,6 +78,25 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     const ro = new ResizeObserver(fit)
     ro.observe(main)
     return () => ro.disconnect()
+  }, [])
+
+  // v2: shrink each project cover to a small square once, so the graph never redraws full-size screenshots.
+  useEffect(() => {
+    if (!V2) return
+    let live = true
+    for (const p of PROJECTS) {
+      const src = coverOf(p); if (!src) continue
+      const im = new Image()
+      im.onload = () => {
+        const c = document.createElement('canvas'); c.width = c.height = 128
+        const s = Math.min(im.naturalWidth, im.naturalHeight)
+        c.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 128, 128)
+        let url = ''; try { url = c.toDataURL('image/jpeg', 0.85) } catch { return }
+        if (live) setThumbs((t) => ({ ...t, [p.id]: url }))
+      }
+      im.src = src
+    }
+    return () => { live = false }
   }, [])
 
   const neighbours = useMemo(() => {
@@ -103,15 +125,25 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     })
   }
   const tick = () => { const S = sim.current; layoutTick(graph.nodes, graph.links, S.pos, S, CFG) }
-  const fitView = (animate) => {
+  const fitTarget = () => {
     const S = sim.current; const P = S.pos
     if (svg.current) { const el = svg.current; if (el.clientWidth) { S.w = el.clientWidth; S.h = el.clientHeight } const hd = wrap.current && wrap.current.querySelector('.gv-head'); if (hd) S.top = hd.offsetHeight + 16 }
     let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity
     for (const n of graph.nodes) { const p = P[n.id]; if (!p) continue; const r = Math.max(R[n.type] + 24, (n.type === 'tool' || n.type === 'tag' ? 0 : labelWidth(n) / 2) + 8); x0 = Math.min(x0, p.x - r); y0 = Math.min(y0, p.y - r); x1 = Math.max(x1, p.x + r); y1 = Math.max(y1, p.y + r + 14) }
-    if (!isFinite(x0)) return
+    if (!isFinite(x0)) return null
     const top = S.top || 150; const pad = 24
+    if (V2) { // fill about 80% of the space under the header, both ways
+      const aw = S.w; const ah = S.h - top
+      const k = Math.min(1.8, (aw * 0.8) / (x1 - x0), (ah * 0.8) / (y1 - y0))
+      return { k, x: aw / 2 - ((x0 + x1) / 2) * k, y: top + ah / 2 - ((y0 + y1) / 2) * k }
+    }
     const k = Math.min(1.6, Math.min((S.w - pad * 2) / (x1 - x0), (S.h - top - pad) / (y1 - y0)))
-    const to = { k, x: S.w / 2 - ((x0 + x1) / 2) * k, y: top + (S.h - top - pad) / 2 - ((y0 + y1) / 2) * k }
+    return { k, x: S.w / 2 - ((x0 + x1) / 2) * k, y: top + (S.h - top - pad) / 2 - ((y0 + y1) / 2) * k }
+  }
+  const fitView = (animate) => {
+    const S = sim.current
+    const to = fitTarget()
+    if (!to) return
     if (!animate) { S.view = to; applyView(); return }
     const from = { ...S.view }; const t0 = performance.now()
     const step = (now) => {
@@ -126,6 +158,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     if (S.raf) return
     const loop = () => {
       tick(); draw()
+      if (V2 && !S.touched) { const t = fitTarget(); if (t) { const v = S.view; const f = 0.18; S.view = { k: v.k + (t.k - v.k) * f, x: v.x + (t.x - v.x) * f, y: v.y + (t.y - v.y) * f }; applyView() } }
       if (S.alpha > 0.004 || S.drag) S.raf = requestAnimationFrame(loop)
       else { S.raf = 0; if (!S.touched) fitView(true) }
     }
@@ -152,6 +185,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
       P[n.id] = { x: b.x + (Math.random() - 0.5) * 80, y: b.y + (Math.random() - 0.5) * 80, vx: 0, vy: 0 }
     }
     S.pos = P
+    if (V2) paintFocus(null)
     const first = !Object.keys(old).length
     if (svg.current && svg.current.clientWidth) { S.w = svg.current.clientWidth; S.h = svg.current.clientHeight; const hd = wrap.current.querySelector('.gv-head'); if (hd) S.top = hd.offsetHeight + 16 }
     if (first) S.ax = 0
@@ -217,12 +251,33 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
     else onFind(n.type === 'org' ? n.full : n.name)
   }
   const zoomBy = (f) => {
-    const S = sim.current; const v = S.view; const k = Math.max(0.35, Math.min(3, v.k * f))
+    const S = sim.current; S.touched = true; const v = S.view; const k = Math.max(0.35, Math.min(3, v.k * f))
     const cx = S.w / 2; const cy = S.h / 2
     S.view = { k, x: cx - ((cx - v.x) * k) / v.k, y: cy - ((cy - v.y) * k) / v.k }
     applyView()
   }
 
+  // v2: hover changes classes in place, so nothing re-renders while the pointer moves.
+  const paintFocus = (id) => {
+    hot.current = id
+    const nb = id ? neighbours[id] : null
+    if (svg.current) svg.current.classList.toggle('gv-focus', !!nb)
+    for (const n of graph.nodes) {
+      const el = nodeEls.current[n.id]; if (!el) continue
+      el.classList.toggle('dim', !!nb && !nb.has(n.id)); el.classList.toggle('near', !!nb && nb.has(n.id)); el.classList.toggle('hot', !!nb && id === n.id)
+    }
+    graph.links.forEach((l, i) => { const el = linkEls.current[i]; if (el) el.classList.toggle('on', !!nb && (l.s === id || l.t === id)) })
+    const c = cardEl.current; const n = nb && graph.nodes.find((x) => x.id === id)
+    if (c) {
+      c.classList.toggle('show', !!n)
+      if (n) {
+        c.firstChild.textContent = n.type === 'org' ? n.full : n.name
+        c.lastChild.textContent = n.sub + (n.type === 'project' ? ` · ${n.deg} connection${n.deg === 1 ? '' : 's'}` : ` · ${n.deg} project${n.deg === 1 ? '' : 's'}`)
+      }
+    }
+  }
+  const enter = (id) => (V2 ? paintFocus(id) : setFocus(id))
+  const leave = (id) => (V2 ? hot.current === id && paintFocus(null) : setFocus((f) => (f === id ? null : f)))
   const near = focus ? neighbours[focus] : null
   const hovered = focus ? graph.nodes.find((n) => n.id === focus) : null
   const counts = {
@@ -252,12 +307,12 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
                 <g key={n.id} data-id={n.id} ref={(el) => { nodeEls.current[n.id] = el }}
                   className={'gv-node gv-' + n.type + (lit ? '' : ' dim') + (focus === n.id ? ' hot' : '') + (near && near.has(n.id) ? ' near' : '')}
                   tabIndex={0} role="button" aria-label={n.type === 'project' ? `Open ${n.name}` : `Search for ${n.name}`}
-                  onPointerEnter={() => setFocus(n.id)} onPointerLeave={() => setFocus((f) => (f === n.id ? null : f))}
-                  onFocus={() => setFocus(n.id)} onBlur={() => setFocus(null)}
+                  onPointerEnter={() => enter(n.id)} onPointerLeave={() => leave(n.id)}
+                  onFocus={() => enter(n.id)} onBlur={() => leave(n.id)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(n) } }}>
                   <circle r={r + 4} className="gv-ring" />
                   {n.type === 'project' && (n.img
-                    ? <image href={n.img} x={-r} y={-r} width={r * 2} height={r * 2} preserveAspectRatio="xMidYMid slice" clipPath="url(#gv-round)" />
+                    ? <image href={(V2 && thumbs[n.key]) || n.img} x={-r} y={-r} width={r * 2} height={r * 2} preserveAspectRatio="xMidYMid slice" clipPath="url(#gv-round)" />
                     : <><circle r={r} className="gv-ini-bg" /><text className="gv-ini" dy="0.35em">{n.ini}</text></>)}
                   {n.type === 'project' && <circle r={r} className="gv-edge" />}
                   {n.type === 'tool' && <>
@@ -303,6 +358,9 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
         <div className="gv-switch">{toggle}</div>
       </div>
 
+      {V2 ? (
+        <div ref={cardEl} className="gv-card" aria-live="polite"><div className="gv-card-name" /><div className="gv-card-sub" /></div>
+      ) : (
       <div className={'gv-card' + (hovered ? ' show' : '')} aria-live="polite">
         {hovered && <>
           <div className="gv-card-name">{hovered.type === 'org' ? hovered.full : hovered.name}</div>
@@ -313,6 +371,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
           </div>
         </>}
       </div>
+      )}
 
       <div className="gv-zoom">
         <button onClick={() => zoomBy(1.25)} aria-label="Zoom in">+</button>

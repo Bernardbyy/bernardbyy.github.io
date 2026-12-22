@@ -80,6 +80,7 @@ const resumeHref = RESUME_FILE ? import.meta.env.BASE_URL + RESUME_FILE : ''
 // Knowledge graph view and its switch.
 // On for everyone since Dec 22 with the grid and network icons; ?graph-preview=2 or =3 still shows the other icons.
 const GRAPH_PREVIEW = (() => { try { const m = window.location.search.match(/[?&]graph-preview=(\d)/); return m ? (+m[1] || 1) : 1 } catch { return 1 } })()
+const GRAPH_V2 = typeof window !== 'undefined' && /[?&]graph-v2\b/.test(window.location.search)
 const SWITCH_ICONS = {
   1: { // grid of cards / network hub
     l: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
@@ -89,17 +90,22 @@ const SWITCH_ICONS = {
     l: 'M4 5h16v5H4zM4 14h16v5H4z',
     r: 'M20.5 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM8.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM20.5 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6',
   },
+  4: { // grid of cards / star constellation (his pick, Dec 22)
+    l: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+    r: 'M4 18l5-9 6 5 5-9M5.6 18a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM10.6 9a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM16.6 14a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM21.6 5a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0z',
+  },
   3: { // vinyl record / star constellation
     l: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM12 17a5 5 0 0 1-5-5',
     r: 'M4 18l5-9 6 5 5-9M5.6 18a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM10.6 9a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM16.6 14a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM21.6 5a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0z',
   },
 }
 function ViewSwitch({ on, onToggle, small }) {
-  const ic = SWITCH_ICONS[GRAPH_PREVIEW] || SWITCH_ICONS[1]
+  const v = GRAPH_V2 ? 4 : GRAPH_PREVIEW
+  const ic = SWITCH_ICONS[v] || SWITCH_ICONS[1]
   const sz = small ? 15 : 17
   return (
     <button type="button" role="switch" aria-checked={on} aria-label="Knowledge graph view" title={on ? 'Back to the normal view' : 'Switch to the knowledge graph'}
-      className={'vswitch' + (on ? ' on' : '') + (small ? ' sm' : '')} onClick={onToggle}>
+      className={'vswitch' + (on ? ' on' : '') + (small ? ' sm' : '') + (v >= 3 ? ' still' : '')} onClick={onToggle}>
       <span className="vswitch-knob" aria-hidden="true" />
       <span className="vswitch-ico l" aria-hidden="true"><svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={ic.l} /></svg></span>
       <span className="vswitch-ico r" aria-hidden="true"><svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={ic.r} /></svg></span>

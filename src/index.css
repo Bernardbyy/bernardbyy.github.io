@@ -468,3 +468,8 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 .gv-v2 .gv-l-project { font-size: 14px; }
 .gv-v2 .gv-l-org, .gv-v2 .gv-l-side { font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .gv-chip2, .gv-chip2-dot svg { transition: none; } }
+
+/* v2: quicker hover, and the stars icon does not spin */
+.gv-v2 .gv-node, .gv-v2 .gv-link, .gv-v2 .gv-ring, .gv-v2 .gv-l-tool, .gv-v2 .gv-l-tag { transition-duration: 0.08s; }
+.gv-v2 .gv-card { transition-duration: 0.1s; }
+.vswitch.still.on .vswitch-ico.r { transform: none; }
