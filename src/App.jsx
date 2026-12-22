@@ -83,7 +83,7 @@ const resumeHref = RESUME_FILE ? import.meta.env.BASE_URL + RESUME_FILE : ''
 const GRAPH_PREVIEW = (() => { try { const m = window.location.search.match(/[?&]graph-preview=(\d)/); return m ? (+m[1] || 1) : 1 } catch { return 1 } })()
 // Graph v2 went live Dec 22 (his word). Ask my AI from the ontology stays on ?ask-v2 until he says.
 const GRAPH_V2 = true
-const ASK_V2 = typeof window !== 'undefined' && /[?&]ask-v2\b/.test(window.location.search)
+const ASK_V2 = true // live Dec 22 (his word)
 // The smoother preview: animations that only move or fade, never repaint (see index.css .smooth).
 if (GRAPH_V2) document.documentElement.classList.add('smooth')
 const SWITCH_ICONS = {
