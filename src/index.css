@@ -526,5 +526,13 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 /* Columns preview: the tag column always shows its names, since it has room for them. */
 .gv-cols .gv-l-tag { opacity: 1; }
 .gv-cols .gv-node { cursor: grab; }
+/* Organize (Dec 22): a toggle at the end of the chip row, set apart from the filters by a thin line; white when on. */
+.gv-organize { position: relative; margin-left: 9px; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px 0 11px; border-radius: 17px; border: 1px solid #34353B; background: rgba(31, 32, 35, 0.85); color: #A9AAAF; font-size: 14px; font-weight: 600; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+.gv-organize::before { content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 1px; background: #34353B; }
+.gv-organize:hover { color: #F3F3F1; border-color: #4A4B52; }
+.gv-organize.on { background: #F3F3F1; border-color: #F3F3F1; color: #08090B; }
+.gv-organize svg rect { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); transform-origin: center; transform-box: fill-box; }
+.gv-organize.on svg rect:nth-child(2) { transform: scaleY(0.7); }
+@media (prefers-reduced-motion: reduce) { .gv-organize svg rect { transition: none; } }
 .gv-cols:active .gv-node { cursor: grabbing; }
 

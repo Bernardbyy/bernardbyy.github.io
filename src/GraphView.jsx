@@ -69,10 +69,10 @@ function makeIcon(url, wide, done) {
 }
 // The build-in (Dec 22): nodes appear left to right, then the links draw in, 1.5 s, every time the graph opens.
 const BUILD = true // live Dec 22 (his word)
-// Columns layout (his pick, Dec 22; preview behind ?graph-cols): the same spots every time. Nodes can still be dragged,
-// with neighbours leaning after them, and spring back to their exact spot when let go. COLS false brings the original
-// physics graph back.
-const COLS = V2 && typeof window !== 'undefined' && /[?&]graph-cols\b/.test(window.location.search)
+// Organize (his idea, Dec 22; preview behind ?graph-organize): the original graph shows first, and the Organize button
+// glides it into fixed columns; pressing it again glides every node back to where it was. In columns, nodes can still
+// be dragged, with neighbours leaning after them, and spring back to their exact spot when let go.
+const ORGANIZE = V2 && typeof window !== 'undefined' && /[?&]graph-organize\b/.test(window.location.search)
 const SPRING = { k: 0.055, damp: 0.8, lean: 0.16 } // return speed, how much it wobbles, how far neighbours follow
 const lessMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60))
@@ -152,8 +152,8 @@ const TOTALS = (() => { const g = buildGraph({ tools: true, orgs: true, tags: tr
 
 export default function GraphView({ onOpen, onFind, onSide, toggle }) {
   const [show, setShow] = useState({ tools: true, orgs: true, tags: false })
-  const organized = COLS
-  const orgRef = useRef(COLS)
+  const [organized, setOrganized] = useState(false)
+  const orgRef = useRef(false)
   const graph = useMemo(() => buildGraph(show), [show])
   const [focus, setFocus] = useState(null)
   const hot = useRef(null)
@@ -323,6 +323,25 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
       else { S.spring = 0; for (const id in S.pos) if (S.home[id]) { S.pos[id].x = S.home[id].x; S.pos[id].y = S.home[id].y } draw() }
     }
     S.spring = requestAnimationFrame(loop)
+  }
+
+  // Organize: remember where every node sits in the graph, then glide into columns. Press again: glide back to exactly
+  // those spots. Nodes a chip added while organized get a spot beside their neighbours and settle in gently.
+  const toggleOrganize = () => {
+    const S = sim.current
+    paintFocus(null)
+    if (!orgRef.current) {
+      if (!S.glide) { S.freePos = {}; for (const id in S.pos) S.freePos[id] = { x: S.pos[id].x, y: S.pos[id].y } }
+      orgRef.current = true; setOrganized(true)
+      glide(columns(graph.nodes, graph.links), 650)
+    } else {
+      orgRef.current = false; setOrganized(false)
+      const base = { ...CACHE.pos, ...(S.freePos || {}) }
+      const known = graph.nodes.every((n) => base[n.id])
+      const P = seedPositions(graph, base)
+      const to = {}; for (const n of graph.nodes) to[n.id] = { x: P[n.id].x, y: P[n.id].y }
+      glide(to, 650, () => { if (!known) { S.alpha = 0.3; run() } })
+    }
   }
 
   // New node set: keep known nodes where they are, seed new ones near a neighbour.
@@ -540,6 +559,15 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
             ) : (
               <button key={k} className={'gv-chip' + (show[k] ? ' on' : '')} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>{label}</button>
             ))}
+            {ORGANIZE && (
+              <button className={'gv-organize' + (organized ? ' on' : '')} aria-pressed={organized} onClick={toggleOrganize}
+                title={organized ? 'Back to the free graph' : 'Line the graph up in columns'}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="4.5" height="16" rx="1.2" /><rect x="9.75" y="4" width="4.5" height="16" rx="1.2" /><rect x="16.5" y="4" width="4.5" height="16" rx="1.2" />
+                </svg>
+                Organize
+              </button>
+            )}
           </div>
         </div>
         <div className="gv-switch">{toggle}</div>
