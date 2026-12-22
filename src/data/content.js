@@ -60,6 +60,18 @@ export const PROJECTS = [
       { src: b8, label: 'AI assistant', alt: 'The AI assistant answering which leads are overdue' },
       { src: b9, label: 'Reply-time settings', alt: 'Settings for how fast each stage needs a reply' },
     ],
+    // How it works (Dec 22, his yes): [screenshot index in shots, step]. Shown on the project page in place of the gallery.
+    steps: [
+      [2, 'Search Google Places for local businesses by type and area, such as clinics in Kuala Lumpur.'],
+      [3, 'The tool visits each company’s website and pulls its contact email. Companies where no email turned up are kept apart, ready to try again.'],
+      [1, 'Import the leads you already have from a CSV file. They join the companies you found in one contact list.'],
+      [4, 'Each lead moves across a board from New to Contacted, Replied and Closed. Leads waiting too long for a reply are flagged in red.'],
+      [8, 'Set how fast each stage needs an answer, for example a new lead within 8 hours. These limits decide which leads get flagged.'],
+      [5, 'Write an email template that fills in each company’s name, then send it to a whole group from your own Gmail.'],
+      [6, 'Replies come back into the CRM, so the whole conversation with each lead sits in one place.'],
+      [0, 'The dashboard shows how many companies were found, how many emails were collected, and where every lead stands.'],
+      [7, 'Ask the AI assistant about your leads in plain words, such as which ones are overdue, and it answers from the CRM’s own data.'],
+    ],
     line: 'Find leads, reach out and track replies in one place.',
     problem: 'Small sales teams find leads by hand, copy contacts into sheets and lose track of who replied.',
     solution: 'A CRM that finds businesses through the Places API, pulls their emails and runs Gmail campaigns, with an AI assistant you can ask about the data.',

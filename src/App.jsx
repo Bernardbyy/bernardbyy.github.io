@@ -400,6 +400,34 @@ function ToolCard({ x, grid, onFind }) {
     : <div className="card glow tool" style={style}>{inner}</div>
 }
 
+// "How it works": numbered steps, each with its screenshot under it (his Dec 14 popup idea, moved onto the project page).
+function HowItWorks({ steps, shots, cur, onZoom }) {
+  const refs = useRef([])
+  useEffect(() => {
+    const i = steps.findIndex((x) => x[0] === cur)
+    const el = refs.current[i]
+    if (i >= 0 && el) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+  }, [cur, steps])
+  return (
+    <section className="hiw" aria-labelledby="hiw-h">
+      <h2 id="hiw-h">How it works</h2>
+      <ol>
+        {steps.map(([k, text], i) => {
+          const x = shots[k]
+          return (
+            <li key={k} ref={(el) => { refs.current[i] = el }} className={cur === k ? 'on' : ''}>
+              <div className="hiw-row"><span className="hiw-n" aria-hidden="true">{i + 1}</span><p>{text}</p></div>
+              <button className="glowi hiw-shot" onClick={() => onZoom(x.src, x.alt, 'Enlarged screenshot')} aria-label={'Enlarge the screenshot for step ' + (i + 1) + ': ' + x.label} title="See it larger">
+                <img src={x.src} alt={x.alt} loading="lazy" />
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
 // Spotify-style top-left menu: three dots that open the site's sections. Esc, arrows and outside clicks work like a menu.
 function TopMenu({ items, className }) {
   const [open, setOpen] = useState(false)
@@ -443,6 +471,9 @@ function PlayIcon({ playing, size }) {
     ? <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="#08090B" /></svg>
     : <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="#08090B" /></svg>
 }
+
+// Preview flag for the How it works steps (Dec 22). Remove once he says go live.
+const STEPS_ON = typeof location !== 'undefined' && /[?&]how-it-works\b/.test(location.search)
 
 export default function App() {
   const [nav, setNav] = useState(() => ({ cur: 'meetingai', ...parseHash(window.location.hash), i: 0 }))
@@ -593,6 +624,7 @@ export default function App() {
   const cc = CATS[cp.cat]
   const shots = cp.shots || []
   const si = shots.length ? Math.min(shot, shots.length - 1) : 0
+  const stepsOn = STEPS_ON && !!cp.steps && cp.pub && shots.length > 0
   const isDetail = nav.view === 'detail'
   // The X on a project page goes back to the list or page you came from (not to another project).
   const lastList = useRef({ view: 'home', cat: '', q: '', i: -1 })
@@ -621,7 +653,8 @@ export default function App() {
   // Screenshots step on their own while "playing".
   useEffect(() => {
     if (!playing || cp.video || !shots.length) return undefined
-    const t = setInterval(() => setShot((k) => (k + 1) % shots.length), 3000)
+    const order = stepsOn ? cp.steps.map((x) => x[0]) : shots.map((_, k) => k)
+    const t = setInterval(() => setShot((k) => order[(order.indexOf(k) + 1) % order.length]), 3000)
     return () => clearInterval(t)
   }, [playing, cp.video, shots.length])
 
@@ -895,7 +928,7 @@ export default function App() {
     else el.animate([{ transform: 'translateX(' + (fx.dir * 32) + 'px)', opacity: 0 }, { transform: 'translateX(0px)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
   }, [si, nav.cur])
 
-  const progress = cp.video ? (time.d ? (time.t / time.d) * 100 : 0) : shots.length && (playing || si) ? ((si + 1) / shots.length) * 100 : 0
+  const progress = cp.video ? (time.d ? (time.t / time.d) * 100 : 0) : shots.length && (playing || si) ? ((stepsOn ? cp.steps.findIndex((x) => x[0] === si) + 1 : si + 1) / shots.length) * 100 : 0
   const playNote = !isDetail ? '' : cp.pub
     ? (cp.video ? '' : 'Press play to step through the screenshots, or use the arrows')
     : 'Private project: the demo is shown live in interviews'
@@ -1514,7 +1547,8 @@ export default function App() {
                         <p style={S('font-size: 13px; color: #A9AAAF; margin: 0 0 24px')}>Short demo video, from the project's public repo</p>
                       </>
                     )}
-                    {shots.length > 1 && (
+                    {stepsOn && <HowItWorks steps={cp.steps} shots={shots} cur={playing ? si : -1} onZoom={openZoom} />}
+                    {!stepsOn && shots.length > 1 && (
                       <div className="scrollx snap only-sm">
                         {shots.map((x, k) => (
                           <button className="glowi" key={x.label} onClick={() => openZoom(x.src, x.alt, 'Enlarged screenshot')} aria-label={'Enlarge screenshot ' + (k + 1) + ': ' + x.label} style={S('flex: 0 0 82%; max-width: 340px; padding: 0 6px; border: 0; background: transparent; color: #A9AAAF; text-align: left; cursor: zoom-in')}>
@@ -1524,7 +1558,7 @@ export default function App() {
                         ))}
                       </div>
                     )}
-                    {(shots.length ? shots[si].src : cp.img) && (
+                    {!stepsOn && (shots.length ? shots[si].src : cp.img) && (
                       <div className={shots.length > 1 ? 'hide-sm' : ''}>
                         <button className="glowi" onClick={() => openZoom(shots.length ? shots[si].src : cp.img, shots.length ? shots[si].alt : cp.imgAlt, 'Enlarged screenshot')} aria-label="Enlarge this screenshot" title="See it larger" style={S('display: block; width: 100%; max-width: 1000px; padding: 0; border: 0; border-radius: 10px; background: transparent; cursor: zoom-in')}>
                           <img ref={mainShot} src={shots.length ? shots[si].src : cp.img} alt={shots.length ? shots[si].alt : cp.imgAlt} style={S('width: 100%; border-radius: 10px; display: block; background: #0B0F1C')} />

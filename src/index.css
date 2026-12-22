@@ -555,3 +555,16 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 .topnav:disabled { color: #5B5C61; cursor: default; }
 .topdots:focus-visible, .topnav:focus-visible { outline: 2px solid #F3F3F1; outline-offset: 2px; border-radius: 16px; }
 @media (prefers-reduced-motion: reduce) { .topmenu-list { animation: none; } }
+
+/* Dec 22: How it works steps on a project page (preview ?how-it-works). */
+.hiw { max-width: 1000px; }
+.hiw h2 { font-size: 20px; margin: 4px 0 14px; }
+.hiw ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 28px; }
+.hiw-row { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 10px; }
+.hiw-n { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 15px; background: #1E2A24; color: #3FD0B0; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: background .25s, color .25s; }
+.hiw-row p { margin: 4px 0 0; font-size: 16px; line-height: 1.5; color: #E7E7E4; }
+.hiw li.on .hiw-n { background: #3FD0B0; color: #08090B; }
+.hiw-shot { display: block; width: 100%; padding: 0; border: 1px solid #26272C; border-radius: 10px; overflow: hidden; background: #0B0F1C; cursor: zoom-in; }
+.hiw-shot img { width: 100%; display: block; }
+.hiw li.on .hiw-shot { border-color: #3FD0B0; }
+@media (min-width: 761px) { .hiw-shot { margin-left: 44px; width: calc(100% - 44px); } }
