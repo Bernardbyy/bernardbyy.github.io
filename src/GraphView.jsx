@@ -3,15 +3,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import ONTO from './data/ontology.json'
 import { PROJECTS, stackTool } from './data/content.js'
+import { LAYOUTS, ANCHOR, tick as layoutTick, labelWidth } from './graphLayout.js'
+
+// ?graph-v2 previews the roomier layout and the new chips (Dec 22).
+const V2 = typeof window !== 'undefined' && /[?&]graph-v2\b/.test(window.location.search)
+const CFG = V2 ? LAYOUTS.v2 : LAYOUTS.v1
 
 const coverOf = (p) => (p ? (p.shots ? p.shots[0].src : p.img || p.cover || '') : '')
-const R = { project: 30, org: 22, side: 22, tool: 15, tag: 9 }
-const LEN = { project_tool: 110, project_org: 150, project_side: 140, project_tag: 90 }
-const CHARGE = { project: 9, org: 2, side: 2, tool: 1, tag: 0.8 }
+const R = CFG.R
 const WIDE = new Set(['Recharts', 'spaCy'])
-// Where each workplace sits, so its projects gather around it (x is stretched to the screen's shape).
-const ANCHOR = { 'org:egsb': [-1, 0.05], side: [1, -0.05], 'org:gentech': [0.05, -0.85], 'org:innov8tif': [-0.05, 0.85] }
-const SPREAD = 300
+const SPREAD = CFG.SPREAD
 
 function buildGraph(show) {
   const E = Object.fromEntries(ONTO.entities.map((e) => [e.id, e]))
@@ -47,7 +48,11 @@ function buildGraph(show) {
   return { nodes: [...nodes.values()], links }
 }
 
-const ROWS = [['tools', 'Tools'], ['orgs', 'Where I built them'], ['tags', 'Tags']]
+const ROWS = V2 ? [['tools', 'Tools'], ['orgs', 'Organization'], ['tags', 'Tags']] : [['tools', 'Tools'], ['orgs', 'Where I built them'], ['tags', 'Tags']]
+const CHIP_TYPE = { tools: 'tool', orgs: 'org', tags: 'tag' }
+
+// How many of each kind there are with everything shown, for the chip counts.
+const TOTALS = (() => { const g = buildGraph({ tools: true, orgs: true, tags: true }); const c = (t) => g.nodes.filter((n) => t.includes(n.type)).length; return { tools: c(['tool']), orgs: c(['org', 'side']), tags: c(['tag']) } })()
 
 export default function GraphView({ onOpen, onFind, onSide, toggle }) {
   const [show, setShow] = useState({ tools: true, orgs: true, tags: false })
@@ -97,49 +102,12 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
       el.setAttribute('x2', b.x.toFixed(1)); el.setAttribute('y2', b.y.toFixed(1))
     })
   }
-  const tick = () => {
-    const S = sim.current; const P = S.pos; const N = graph.nodes; const a = S.alpha
-    if (!S.ax) { const wide = Math.max(0.6, Math.min(2.4, (S.w || 800) / Math.max(1, (S.h || 560) - (S.top || 150)))); S.ax = 1 / wide; S.ay = wide; S.sx = Math.max(1, Math.min(1.8, wide * 0.8)) }
-    for (let i = 0; i < N.length; i++) {
-      const p = P[N[i].id]
-      for (let j = i + 1; j < N.length; j++) {
-        const q = P[N[j].id]
-        let dx = q.x - p.x; let dy = q.y - p.y; let d2 = dx * dx + dy * dy
-        if (d2 < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 1 }
-        const d = Math.sqrt(d2)
-        const f = (1500 * a * (CHARGE[N[i].type] + CHARGE[N[j].type])) / 2 / d2
-        p.vx -= (dx / d) * f; p.vy -= (dy / d) * f; q.vx += (dx / d) * f; q.vy += (dy / d) * f
-        const min = R[N[i].type] + R[N[j].type] + (N[i].type === 'project' && N[j].type === 'project' ? 30 : N[i].type === 'project' || N[j].type === 'project' ? 22 : 10)
-        if (d < min) { const push = ((min - d) / d) * 0.5; p.x -= dx * push; p.y -= dy * push; q.x += dx * push; q.y += dy * push }
-        const pi = N[i].type === 'project'; const pj = N[j].type === 'project'
-        if (pi !== pj) { // the label hangs under a project: push the other node out of it
-          const ly = pi ? dy : -dy
-          if (ly > 24 && ly < 62 && Math.abs(dx) < 70) { const sx = (pi ? dx : -dx) >= 0 ? 1 : -1; const push = (70 - Math.abs(dx)) * 0.12; if (pi) { q.x += sx * push } else { p.x += sx * push } }
-        }
-        if (pi && pj && Math.abs(dx) < 150 && Math.abs(dy) < 44) { const sy = dy >= 0 ? 1 : -1; const push = (44 - Math.abs(dy)) * 0.25; p.y -= sy * push; q.y += sy * push }
-      }
-    }
-    for (const l of graph.links) {
-      const p = P[l.s]; const q = P[l.t]
-      const dx = q.x - p.x; const dy = q.y - p.y; const d = Math.sqrt(dx * dx + dy * dy) || 1
-      const f = ((d - LEN[l.kind]) / d) * 0.08 * a
-      p.vx += dx * f; p.vy += dy * f; q.vx -= dx * f; q.vy -= dy * f
-    }
-    for (const n of N) {
-      const p = P[n.id]
-      const an = ANCHOR[n.id]
-      if (an) { p.vx += (an[0] * SPREAD * S.sx - p.x) * 0.12 * a; p.vy += (an[1] * SPREAD - p.y) * 0.12 * a }
-      else { const pull = n.type === 'project' ? 0.012 : 0.004; p.vx -= p.x * pull * a * S.ax; p.vy -= p.y * pull * a * S.ay }
-      if (p.fixed) { p.vx = 0; p.vy = 0; continue }
-      p.vx *= 0.6; p.vy *= 0.6; p.x += p.vx; p.y += p.vy
-    }
-    S.alpha = Math.max(0, a * 0.985)
-  }
+  const tick = () => { const S = sim.current; layoutTick(graph.nodes, graph.links, S.pos, S, CFG) }
   const fitView = (animate) => {
     const S = sim.current; const P = S.pos
     if (svg.current) { const el = svg.current; if (el.clientWidth) { S.w = el.clientWidth; S.h = el.clientHeight } const hd = wrap.current && wrap.current.querySelector('.gv-head'); if (hd) S.top = hd.offsetHeight + 16 }
     let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity
-    for (const n of graph.nodes) { const p = P[n.id]; if (!p) continue; const r = R[n.type] + 24; x0 = Math.min(x0, p.x - r); y0 = Math.min(y0, p.y - r); x1 = Math.max(x1, p.x + r); y1 = Math.max(y1, p.y + r + 14) }
+    for (const n of graph.nodes) { const p = P[n.id]; if (!p) continue; const r = Math.max(R[n.type] + 24, (n.type === 'tool' || n.type === 'tag' ? 0 : labelWidth(n) / 2) + 8); x0 = Math.min(x0, p.x - r); y0 = Math.min(y0, p.y - r); x1 = Math.max(x1, p.x + r); y1 = Math.max(y1, p.y + r + 14) }
     if (!isFinite(x0)) return
     const top = S.top || 150; const pad = 24
     const k = Math.min(1.6, Math.min((S.w - pad * 2) / (x1 - x0), (S.h - top - pad) / (y1 - y0)))
@@ -263,7 +231,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
   }
 
   return (
-    <div ref={wrap} className="gv" style={{ height: h }}>
+    <div ref={wrap} className={'gv' + (V2 ? ' gv-v2' : '')} style={{ height: h }}>
       <svg ref={svg} className={'gv-svg' + (focus ? ' gv-focus' : '')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         role="img" aria-label={`Knowledge graph of ${counts.project} projects and ${counts.tool} tools`}>
         <defs>
@@ -319,7 +287,15 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
           <div className="gv-title">Knowledge graph</div>
           <div className="gv-sub">How my projects, tools and employers connect. Click a project to open it, or anything else to see where it shows up.</div>
           <div className="gv-chips" role="group" aria-label="Show in the graph">
-            {ROWS.map(([k, label]) => (
+            {ROWS.map(([k, label]) => V2 ? (
+              <button key={k} className={'gv-chip2 gv-c-' + CHIP_TYPE[k] + (show[k] ? ' on' : '')} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>
+                <span className="gv-chip2-dot" aria-hidden="true">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                </span>
+                {label}
+                <span className="gv-chip2-n">{TOTALS[k]}</span>
+              </button>
+            ) : (
               <button key={k} className={'gv-chip' + (show[k] ? ' on' : '')} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>{label}</button>
             ))}
           </div>

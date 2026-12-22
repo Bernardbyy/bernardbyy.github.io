@@ -447,3 +447,24 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 .chiprow { display: flex; align-items: center; gap: 12px; }
 .chiprow > .chips { flex: 1 1 auto; min-width: 0; }
 @media (max-width: 760px) { .chiprow > .chips { margin-right: 0; } .chiprow .vswitch { width: 64px; height: 34px; } .chiprow .vswitch-knob { width: 26px; height: 26px; } .chiprow .vswitch-ico { width: 26px; height: 26px; } .chiprow .vswitch.on .vswitch-knob, .gv-switch .vswitch.on .vswitch-knob { transform: translateX(30px); } .gv-switch .vswitch { width: 64px; height: 34px; } .gv-switch .vswitch-knob { width: 26px; height: 26px; } .gv-switch .vswitch-ico { width: 26px; height: 26px; } }
+
+/* Graph filter chips, v2: a coloured check that matches the node kind, the name, and a count */
+.gv-chip2 { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 6px; border-radius: 17px; border: 1px solid #34353B; background: rgba(31, 32, 35, 0.85); color: #A9AAAF; font-size: 14px; font-weight: 600; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.gv-chip2:hover { border-color: #4A4B52; color: #F3F3F1; }
+.gv-chip2:active { transform: scale(0.96); }
+.gv-chip2-dot { width: 22px; height: 22px; border-radius: 11px; display: flex; align-items: center; justify-content: center; border: 1.5px solid currentColor; color: #6B6C72; transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.gv-chip2-dot svg { opacity: 0; transform: scale(0.4); transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.gv-chip2-n { min-width: 22px; height: 20px; padding: 0 6px; border-radius: 10px; background: #2A2B30; color: #A9AAAF; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.gv-chip2.on { color: #F3F3F1; background: rgba(31, 32, 35, 0.95); }
+.gv-chip2.on .gv-chip2-dot { color: #08090B; }
+.gv-chip2.on .gv-chip2-dot svg { opacity: 1; transform: none; }
+.gv-c-tool.on { border-color: rgba(127, 227, 204, 0.55); } .gv-c-tool.on .gv-chip2-dot { background: #7FE3CC; border-color: #7FE3CC; }
+.gv-c-org.on { border-color: rgba(30, 215, 96, 0.6); } .gv-c-org.on .gv-chip2-dot { background: #1ED760; border-color: #1ED760; }
+.gv-c-tag.on { border-color: rgba(180, 140, 255, 0.6); } .gv-c-tag.on .gv-chip2-dot { background: #B48CFF; border-color: #B48CFF; }
+.gv-c-tool.on .gv-chip2-n { background: rgba(127, 227, 204, 0.16); color: #BFF3E6; }
+.gv-c-org.on .gv-chip2-n { background: rgba(30, 215, 96, 0.16); color: #B6F5CB; }
+.gv-c-tag.on .gv-chip2-n { background: rgba(180, 140, 255, 0.18); color: #E5D8FF; }
+.gv-v2 .gv-tag-dot { fill: #B48CFF; }
+.gv-v2 .gv-l-project { font-size: 14px; }
+.gv-v2 .gv-l-org, .gv-v2 .gv-l-side { font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .gv-chip2, .gv-chip2-dot svg { transition: none; } }
