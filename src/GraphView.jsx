@@ -565,14 +565,18 @@ export default function GraphView({ onOpen, onFind, onSide, toggle, extra }) {
                 <button key={k} className={'gv-chip' + (show[k] ? ' on' : '')} aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>{label}</button>
               ))}
             </div>
-          {ORGANIZE && (
-            <div className={'gv-seg' + (organized ? ' right' : '')} role="group" aria-label="Graph layout">
-              <span className="gv-seg-thumb" aria-hidden="true" />
-              <button aria-pressed={!organized} onClick={() => { if (organized) toggleOrganize() }}>Graph</button>
-              <button aria-pressed={organized} onClick={() => { if (!organized) toggleOrganize() }}>Column</button>
+          {(ORGANIZE || extra) && (
+            <div className="gv-segwrap">
+              {ORGANIZE && (
+                <div className={'gv-seg' + (organized ? ' right' : '')} role="group" aria-label="Graph layout">
+                  <span className="gv-seg-thumb" aria-hidden="true" />
+                  <button aria-pressed={!organized} onClick={() => { if (organized) toggleOrganize() }}>Graph</button>
+                  <button aria-pressed={organized} onClick={() => { if (!organized) toggleOrganize() }}>Column</button>
+                </div>
+              )}
+              {extra}
             </div>
           )}
-          {extra}
         </div>
       </div>
 

@@ -480,10 +480,9 @@ const FULL_URL = 'https://claude.ai/artifact/Ua3nzA4NFR6TJRXj3N5nAw'
 const FULL_TIP = 'Private, shown in interviews. Only Bernard can open it.'
 function FullGraphLink () {
   return (
-    <a className="gv-full" href={FULL_URL} target="_blank" rel="noopener noreferrer" aria-label={'Full graph. ' + FULL_TIP}>
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
-      <span className="gv-full-t">Full graph</span>
-      <span className="gv-full-tip" aria-hidden="true">Private, shown in interviews</span>
+    <a className="gv-more" href={FULL_URL} target="_blank" rel="noopener noreferrer" aria-label={'More: the full graph. ' + FULL_TIP}>
+      More
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
     </a>
   )
 }
