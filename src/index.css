@@ -541,7 +541,7 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 .gv-segwrap { position: relative; margin-left: auto; display: flex; }
 .gv-segwrap .gv-seg { margin-left: 0; }
 /* A quiet "More" under the Graph | Column switch: grey, no chip, no hover change. Sits outside the row so nothing moves. */
-.gv-more, .gv-more:hover, .gv-more:visited, .gv-more:active { position: absolute; top: calc(100% + 6px); right: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; color: #6B6C72; font-size: 13px; font-weight: 600; text-decoration: none; background: none; border: 0; cursor: pointer; transition: none; }
+.gv-more, .gv-more:hover, .gv-more:visited, .gv-more:active { position: absolute; top: calc(100% + 6px); right: 6px; display: inline-flex; align-items: center; gap: 2px; padding: 2px 0; color: #6B6C72; font-size: 13px; font-weight: 600; text-decoration: none; background: none; border: 0; cursor: pointer; transition: none; }
 .gv-more:focus-visible { outline: 2px solid #1ED760; outline-offset: 3px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .gv-seg-thumb, .gv-seg button { transition: none; } }
 .gv-cols:active .gv-node { cursor: grabbing; }
