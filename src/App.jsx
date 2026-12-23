@@ -473,9 +473,9 @@ function PlayIcon({ playing, size }) {
 }
 
 // Preview flag for the How it works steps (Dec 22). Remove once he says go live.
-// A link from the public graph to the fuller private one he opens in interviews (his idea, Dec 23). Preview only: ?full-graph.
+// A quiet More link from the public graph to the fuller private one he opens in interviews (his idea, Dec 23).
 // It goes to his own Claude page, which only he can open; the label says so, so a refused page is no surprise.
-const FULL_ON = typeof location !== 'undefined' && /[?&]full-graph\b/.test(location.search)
+const FULL_ON = true // live Dec 23 (his yes); points at the Claude page until he picks other hosting
 const FULL_URL = 'https://claude.ai/artifact/Ua3nzA4NFR6TJRXj3N5nAw'
 const FULL_TIP = 'Private, shown in interviews. Only Bernard can open it.'
 function FullGraphLink () {
