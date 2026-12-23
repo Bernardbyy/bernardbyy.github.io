@@ -540,6 +540,7 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 .gv-seg.right .gv-seg-thumb { transform: translateX(74px); }
 .gv-full { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 12px; border-radius: 17px; border: 1px solid #34353B; background: rgba(31, 32, 35, 0.85); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #F3F3F1; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: border-color 0.2s ease, background 0.2s ease; }
 .gv-full svg { color: #1ED760; flex: 0 0 auto; }
+.gv-full:hover, .gv-full:visited { color: #F3F3F1; }
 .gv-full:hover { border-color: rgba(30, 215, 96, 0.55); background: #1F2A22; }
 .gv-full:focus-visible { outline: 2px solid #1ED760; outline-offset: 2px; }
 .gv-full-tip { position: absolute; top: calc(100% + 8px); right: 0; padding: 6px 10px; border-radius: 8px; background: #1F2023; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); color: #A9AAAF; font-size: 12px; font-weight: 500; white-space: nowrap; opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; }
