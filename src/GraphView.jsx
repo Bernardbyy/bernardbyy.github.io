@@ -150,7 +150,7 @@ const CHIP_TYPE = { tools: 'tool', orgs: 'org', tags: 'tag' }
 // How many of each kind there are with everything shown, for the chip counts.
 const TOTALS = (() => { const g = buildGraph({ tools: true, orgs: true, tags: true }); const c = (t) => g.nodes.filter((n) => t.includes(n.type)).length; return { tools: c(['tool']), orgs: c(['org', 'side']), tags: c(['tag']) } })()
 
-export default function GraphView({ onOpen, onFind, onSide, toggle }) {
+export default function GraphView({ onOpen, onFind, onSide, toggle, extra }) {
   const [show, setShow] = useState({ tools: true, orgs: true, tags: false })
   const [organized, setOrganized] = useState(false)
   const orgRef = useRef(false)
@@ -572,6 +572,7 @@ export default function GraphView({ onOpen, onFind, onSide, toggle }) {
               <button aria-pressed={organized} onClick={() => { if (!organized) toggleOrganize() }}>Column</button>
             </div>
           )}
+          {extra}
         </div>
       </div>
 

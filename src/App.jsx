@@ -473,6 +473,20 @@ function PlayIcon({ playing, size }) {
 }
 
 // Preview flag for the How it works steps (Dec 22). Remove once he says go live.
+// A link from the public graph to the fuller private one he opens in interviews (his idea, Dec 23). Preview only: ?full-graph.
+// It goes to his own Claude page, which only he can open; the label says so, so a refused page is no surprise.
+const FULL_ON = typeof location !== 'undefined' && /[?&]full-graph\b/.test(location.search)
+const FULL_URL = 'https://claude.ai/artifact/Ua3nzA4NFR6TJRXj3N5nAw'
+const FULL_TIP = 'Private, shown in interviews. Only Bernard can open it.'
+function FullGraphLink () {
+  return (
+    <a className="gv-full" href={FULL_URL} target="_blank" rel="noopener noreferrer" aria-label={'Full graph. ' + FULL_TIP}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
+      <span className="gv-full-t">Full graph</span>
+      <span className="gv-full-tip" aria-hidden="true">Private, shown in interviews</span>
+    </a>
+  )
+}
 const STEPS_ON = typeof location !== 'undefined' && /[?&]how-it-works\b/.test(location.search)
 
 export default function App() {
@@ -1291,7 +1305,7 @@ export default function App() {
         <main ref={mainRef} onScroll={onMainScroll} className="page" style={S('background: #121316; border-radius: 8px; overflow-y: auto; overflow-x: hidden; min-height: 0')}>
           <div className="band-y">
           {nav.view === 'graph' && (
-            <GraphView onOpen={(id) => open(id)} onFind={search} onSide={() => go({ view: 'all', cat: 'extra', q: '' })} toggle={<ViewSwitch on onToggle={toggleGraph} />} />
+            <GraphView onOpen={(id) => open(id)} onFind={search} onSide={() => go({ view: 'all', cat: 'extra', q: '' })} toggle={<ViewSwitch on onToggle={toggleGraph} />} extra={FULL_ON ? <FullGraphLink /> : null} />
           )}
           {nav.view === 'home' && (
             <div className="pad">
