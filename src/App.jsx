@@ -482,7 +482,7 @@ function FullGraphLink () {
   return (
     <a className="gv-more" href={FULL_URL} target="_blank" rel="noopener noreferrer" aria-label={'More: the full graph. ' + FULL_TIP}>
       More
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5" /></svg>
     </a>
   )
 }
