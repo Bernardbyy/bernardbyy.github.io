@@ -1283,7 +1283,8 @@ export default function App() {
             <div style={S('font-size: 12px; font-weight: 700; color: #3FD0B0; letter-spacing: 0.02em')}>Currently building</div>
             <div style={S('display: flex; align-items: center; gap: 10px; margin-top: 6px')}>
               <span aria-hidden="true" style={S('flex: 0 0 auto; width: 8px; height: 8px; border-radius: 4px; background: #3FD0B0; box-shadow: 0 0 0 4px rgba(63,208,176,0.15)')} />
-              <span style={S("min-width: 0; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; line-height: 1.25")}>{BUILDING}</span>
+              {/* One line (his ask, Dec 24): the text shrinks to the card's width instead of wrapping. */}
+              <span className="building-fit"><span>{BUILDING}</span></span>
             </div>
           </div>
           <div className="touch-card" style={S('flex: 0 0 auto; margin: 0 4px 8px; padding: 16px; border-radius: 10px')}>

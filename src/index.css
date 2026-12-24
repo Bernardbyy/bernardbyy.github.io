@@ -573,3 +573,7 @@ button.dl-resume { border: 0; background: transparent; cursor: pointer; font-fam
 .hiw-shot img { width: 100%; display: block; }
 .hiw li.on .hiw-shot { border-color: #3FD0B0; }
 @media (min-width: 761px) { .hiw-shot { margin-left: 44px; width: calc(100% - 44px); } }
+
+/* "Currently building": always one line. The text scales with the card's width (about 19 em wide), up to 17px. */
+.building-fit { flex: 1 1 auto; min-width: 0; container-type: inline-size; }
+.building-fit > span { display: block; white-space: nowrap; font-family: 'Space Grotesk', sans-serif; font-weight: 700; line-height: 1.25; font-size: min(17px, 5.15cqi); letter-spacing: -0.005em; }
