@@ -486,7 +486,7 @@ function FullGraphLink () {
     </a>
   )
 }
-const STEPS_ON = typeof location !== 'undefined' && /[?&]how-it-works\b/.test(location.search)
+const STEPS_ON = true // live Dec 25 (his yes)
 
 export default function App() {
   const [nav, setNav] = useState(() => ({ cur: 'meetingai', ...parseHash(window.location.hash), i: 0 }))
